@@ -171,6 +171,18 @@ def serialize(document: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     return clean_doc
 
 
+def get_package_checkout_amount(package: Dict[str, Any]) -> float:
+    if package["audience"] == "contractor" and package["billing_cycle"] == "monthly":
+        return float(package["price"] + package.get("setup_fee", 0.0))
+    return float(package["price"])
+
+
+def validate_package_for_entity(package: Dict[str, Any], entity_type: str) -> None:
+    expected_audience = "homeowner" if entity_type == "quote_request" else "contractor"
+    if package["audience"] != expected_audience:
+        raise HTTPException(status_code=400, detail="Selected package does not match the payment flow.")
+
+
 def polygon_metrics(points: List["RoofPoint"]) -> Dict[str, float]:
     if len(points) < 3:
         raise HTTPException(status_code=400, detail="At least 3 polygon points are required.")
@@ -574,8 +586,12 @@ async def research_summary() -> Dict[str, Any]:
 async def get_plans() -> Dict[str, Any]:
     return {
         "roofle_benchmark": ROOFLE_BENCHMARK,
-        "contractor_plans": CONTRACTOR_PLANS,
-        "homeowner_packages": HOMEOWNER_PACKAGES,
+        "contractor_plans": [
+            {**plan, "checkout_amount": get_package_checkout_amount(plan)} for plan in CONTRACTOR_PLANS
+        ],
+        "homeowner_packages": [
+            {**plan, "checkout_amount": get_package_checkout_amount(plan)} for plan in HOMEOWNER_PACKAGES
+        ],
         "recommended_mix": "Contractor subscriptions + homeowner match fee + priority routing is the healthiest V1 monetization blend.",
     }
 
@@ -740,6 +756,7 @@ async def get_pricing_intelligence() -> Dict[str, Any]:
         "recommended_pricing": {
             "contractor_monthly": 245,
             "contractor_setup": 1400,
+            "contractor_monthly_due_today": 1645,
             "contractor_annual": 3850,
             "homeowner_standard_fee": 19,
             "homeowner_priority_fee": 39,
@@ -766,6 +783,8 @@ async def create_checkout_session(payload: CheckoutInitRequest, request: Request
         raise HTTPException(status_code=404, detail="Payment target not found.")
 
     package = PAYMENT_PACKAGES[payload.package_id]
+    validate_package_for_entity(package, payload.entity_type)
+    checkout_amount = get_package_checkout_amount(package)
     stripe_checkout = await get_stripe_checkout(request)
     return_path = normalize_path(payload.return_path)
     success_url = f"{payload.origin_url.rstrip('/')}{return_path}?session_id={{CHECKOUT_SESSION_ID}}"
@@ -778,7 +797,7 @@ async def create_checkout_session(payload: CheckoutInitRequest, request: Request
     }
 
     session_request = CheckoutSessionRequest(
-        amount=float(package["price"]),
+        amount=checkout_amount,
         currency=package["currency"],
         success_url=success_url,
         cancel_url=cancel_url,
@@ -789,7 +808,7 @@ async def create_checkout_session(payload: CheckoutInitRequest, request: Request
     transaction = {
         "id": new_id("pay"),
         "session_id": session.session_id,
-        "amount": float(package["price"]),
+        "amount": checkout_amount,
         "currency": package["currency"],
         "package_id": payload.package_id,
         "entity_type": payload.entity_type,

@@ -369,7 +369,11 @@ export default function DashboardPage() {
 
                         <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-600">
                           <p className="font-semibold text-slate-900">{plan.highlight}</p>
-                          <p>Setup fee: ${plan.setup_fee}</p>
+                          <p>
+                            {plan.billing_cycle === "monthly"
+                              ? `Due today: $${plan.checkout_amount} (includes first month + $${plan.setup_fee} setup)`
+                              : `Due today: $${plan.checkout_amount}`}
+                          </p>
                         </div>
 
                         <ul className="space-y-3 text-sm leading-6 text-slate-600">
@@ -382,7 +386,7 @@ export default function DashboardPage() {
                         </ul>
 
                         <Button className="w-full rounded-full bg-slate-900 hover:bg-slate-800" onClick={() => startContractorCheckout(plan.id)} data-testid={`contractor-plan-pay-button-${index}`}>
-                          Pay first period & activate plan
+                          Pay activation amount
                         </Button>
                       </CardContent>
                     </Card>
