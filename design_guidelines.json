@@ -1,0 +1,140 @@
+{
+  "brand_identity": {
+    "name": "RoofPro Marketplace",
+    "tone": "Authoritative, Precise, Trustworthy, Efficient",
+    "emotional_archetype": "The Performance Pro (Precision & Reliability)",
+    "description": "A precision-first roofing marketplace that bridges the gap between homeowners and contractors with superior measurement tools."
+  },
+  "typography": {
+    "font_family": {
+      "headings": "Barlow Condensed, sans-serif",
+      "body": "Inter, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-5xl md:text-6xl font-black tracking-tight",
+      "h2": "text-4xl md:text-5xl font-bold tracking-tight",
+      "h3": "text-2xl md:text-3xl font-bold",
+      "body_lg": "text-lg leading-relaxed",
+      "body": "text-base leading-relaxed text-slate-600",
+      "caption": "text-sm text-slate-500 uppercase tracking-widest"
+    },
+    "installation": "Import fonts via Google Fonts in index.css: @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');"
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "DEFAULT": "#0F172A",
+        "foreground": "#F8FAFC",
+        "description": "Slate 900 - Deep, authoritative base for headers and primary UI."
+      },
+      "secondary": {
+        "DEFAULT": "#3B82F6",
+        "foreground": "#FFFFFF",
+        "description": "Blue 500 - Active state, technology, links."
+      },
+      "accent": {
+        "DEFAULT": "#F97316",
+        "foreground": "#FFFFFF",
+        "description": "Orange 500 - Safety, high-priority CTAs (Get Quote, Emergency)."
+      },
+      "success": {
+        "DEFAULT": "#22C55E",
+        "foreground": "#FFFFFF",
+        "description": "Green 500 - Completion, high confidence score."
+      },
+      "warning": {
+        "DEFAULT": "#EAB308",
+        "foreground": "#000000",
+        "description": "Yellow 500 - Low confidence warnings."
+      },
+      "background": "#F8FAFC",
+      "surface": "#FFFFFF",
+      "border": "#E2E8F0"
+    },
+    "theme_strategy": "Light mode default for Homeowners (Trust/Clean). Dark mode specific overrides for the 'Measurement Workspace' to enhance satellite imagery contrast."
+  },
+  "spacing_and_layout": {
+    "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+    "section_spacing": "py-16 md:py-24",
+    "grid_strategy": {
+      "dashboard": "Bento Grid: Grid with col-span variations. Use 'grid-cols-1 md:grid-cols-3 gap-6'.",
+      "features": "Zig-zag layout for feature sections (Text Left/Image Right, then swap)."
+    },
+    "border_radius": "rounded-lg",
+    "shadows": {
+      "card": "shadow-sm hover:shadow-md transition-shadow duration-200",
+      "floating": "shadow-xl shadow-slate-900/10"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-slate-900 text-white hover:bg-slate-800 rounded-lg px-6 py-3 font-semibold transition-all",
+      "secondary": "bg-white text-slate-900 border border-slate-200 hover:bg-slate-50 rounded-lg px-6 py-3 font-medium",
+      "accent": "bg-orange-500 text-white hover:bg-orange-600 rounded-lg px-8 py-4 text-lg font-bold shadow-lg shadow-orange-500/20"
+    },
+    "cards": {
+      "base": "bg-white border border-slate-200 rounded-xl p-6 shadow-sm",
+      "interactive": "bg-white border border-slate-200 rounded-xl p-6 shadow-sm hover:border-blue-500/50 hover:shadow-md cursor-pointer transition-all"
+    },
+    "inputs": {
+      "base": "h-12 px-4 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full"
+    },
+    "feature_specific": {
+      "measurement_workspace": {
+        "bg": "bg-slate-900",
+        "canvas_overlay": "absolute inset-0 z-10 pointer-events-none border-2 border-green-400/50",
+        "tools_panel": "absolute bottom-8 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-md text-white border border-slate-700 rounded-full px-6 py-3 flex gap-4 shadow-2xl"
+      },
+      "quote_wizard": {
+        "progress_bar": "h-2 bg-slate-100 rounded-full overflow-hidden",
+        "progress_fill": "h-full bg-blue-600 transition-all duration-500 ease-out"
+      }
+    }
+  },
+  "assets": {
+    "images": [
+      {
+        "category": "hero_background",
+        "url": "https://images.unsplash.com/photo-1674200861576-bd10243fbdc7?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "description": "Modern house with clean roof and blue sky"
+      },
+      {
+        "category": "contractor_action",
+        "url": "https://images.unsplash.com/photo-1681049400158-0ff6249ac315?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "description": "Professional contractors working on a roof"
+      },
+      {
+        "category": "material_texture",
+        "url": "https://images.unsplash.com/photo-1764417686264-a6b0dd795d00?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "description": "Close up texture for roofing materials"
+      },
+      {
+        "category": "happy_family",
+        "url": "https://images.unsplash.com/photo-1767082090928-f2eeef2270f7?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "description": "Happy family outdoors for social proof"
+      },
+      {
+        "category": "map_placeholder",
+        "url": "https://images.unsplash.com/photo-1588032896227-261237a512d9?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "description": "Aerial satellite view for measurement demo"
+      }
+    ],
+    "icons": "Use 'lucide-react' for all UI icons. Use 'Home', 'Ruler', 'Hammer', 'ShieldCheck', 'MapPin' as primary icons."
+  },
+  "universal_guidelines": [
+    "Do not use generic 'Lorem Ipsum'. Use realistic roofing copy (e.g., 'Asphalt Shingle', '2,400 sq ft', 'Lifetime Warranty').",
+    "Ensure the 'Measurement Workspace' uses a Dark UI even if the app is Light mode, to contrast with satellite imagery.",
+    "Use Skeleton loaders (Shadcn) for all async data (quotes, satellite images).",
+    "All interactive elements must have `data-testid` attributes.",
+    "Do not use gradients for backgrounds. Use solid colors or subtle patterns.",
+    "Input forms should be broken into steps (Wizard) rather than long scrolls.",
+    "Use 'Sonner' for all toast notifications."
+  ],
+  "accessibility": {
+    "contrast": "Ensure all text meets WCAG AA standards. Use Slate-600 for secondary text, never lighter.",
+    "focus_states": "Visible focus rings (ring-2 ring-offset-2 ring-blue-500) on all interactive elements.",
+    "motion": "Respect prefers-reduced-motion. Use 'duration-200' for standard interactions."
+  },
+  "instructions_to_main_agent": "You are building a premium Roofle competitor. Focus heavily on the 'Measurement Workspace' UX. It should feel like a professional CAD tool (simple but precise). The Homeowner Quote flow must be frictionless. Use the provided image URLs for the respective sections. Customize Shadcn components to match the 'Barlow Condensed' + 'Slate/Blue/Orange' brand identity."
+}
