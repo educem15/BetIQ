@@ -1,33 +1,29 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ChartNoAxesColumn, Hammer, MapPinned, ShieldCheck } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, Eye, Hammer, MapPinned, MessageSquareText, ShieldCheck, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const heroImage =
-  "https://images.unsplash.com/photo-1674200861576-bd10243fbdc7?crop=entropy&cs=srgb&fm=jpg&q=85";
-const contractorImage =
-  "https://images.unsplash.com/photo-1681049400158-0ff6249ac315?crop=entropy&cs=srgb&fm=jpg&q=85";
+const heroImage = "https://images.pexels.com/photos/280229/pexels-photo-280229.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940";
+const contractorImage = "https://images.unsplash.com/photo-1726589004565-bedfba94d3a2?crop=entropy&cs=srgb&fm=jpg&q=85";
+const homeownerImage = "https://images.unsplash.com/photo-1758523671531-75bd8a19e63b?crop=entropy&cs=srgb&fm=jpg&q=85";
 
 export default function HomePage() {
   const [research, setResearch] = useState(null);
-  const [plans, setPlans] = useState(null);
   const [contractors, setContractors] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadPage = async () => {
       try {
-        const [researchData, plansData, featuredContractors] = await Promise.all([
+        const [researchData, featuredContractors] = await Promise.all([
           api.getResearchSummary(),
-          api.getPlans(),
           api.getFeaturedContractors(),
         ]);
         setResearch(researchData);
-        setPlans(plansData);
         setContractors(featuredContractors);
       } catch (error) {
         console.error(error);
@@ -39,65 +35,66 @@ export default function HomePage() {
     loadPage();
   }, []);
 
-  const monthlySavings = plans
-    ? plans.roofle_benchmark.monthly - plans.contractor_plans[0].price
-    : 0;
-
   return (
-    <div className="page-reveal">
-      <section className="section-shell border-b border-slate-200 bg-white">
-        <div className="content-shell grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+    <div className="page-reveal bg-white">
+      <section className="relative overflow-hidden border-b border-slate-200 bg-white">
+        <div className="absolute inset-x-0 top-0 h-64 bg-[radial-gradient(circle_at_top,rgba(234,88,12,0.15),transparent_60%)]" />
+        <div className="content-shell section-shell relative grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="space-y-7">
-            <Badge className="rounded-full bg-blue-50 px-4 py-1 text-blue-700" data-testid="hero-badge">
-              Roofle researched. Weak points identified. Better product path defined.
+            <Badge className="rounded-full border border-orange-100 bg-orange-50 px-4 py-1 text-orange-700" data-testid="hero-badge">
+              Secure, transparent roof quoting for homeowners and contractors
             </Badge>
             <div className="space-y-5">
-              <p className="eyebrow" data-testid="hero-eyebrow">Manual-correction marketplace for US + Canada</p>
-              <h1 className="text-5xl font-black leading-none text-slate-900 md:text-6xl" data-testid="hero-heading">
-                A better Roofle competitor that measures roofs with more trust and monetizes the match.
+              <p className="eyebrow" data-testid="hero-eyebrow">Built for US + Canada roofing connections</p>
+              <h1 className="text-5xl font-semibold leading-tight text-slate-900 md:text-6xl" data-testid="hero-heading">
+                We measure roofs with more clarity, explain every step, and turn trusted matches into real conversations.
               </h1>
               <p className="max-w-2xl text-base leading-7 text-slate-600 md:text-lg" data-testid="hero-description">
-                RoofPro replaces fragile geolocation-first quoting with address search, guided roof outlining,
-                homeowner need capture, contractor matching, and a pricing model built to undercut Roofle by 30%.
+                RoofPro gives homeowners a clean quoting journey and gives contractors qualified opportunities. The
+                experience is built around transparent roof outlining, role-based pricing, secure messaging, and
+                profile-first matching instead of black-box geolocation guesses.
               </p>
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <Button asChild className="rounded-full bg-orange-500 px-6 py-6 text-base hover:bg-orange-600" data-testid="hero-primary-cta">
-                <Link to="/measure">
-                  Start a roof quote
+              <Button asChild className="rounded-full bg-slate-900 px-6 py-6 text-base hover:bg-slate-800" data-testid="hero-primary-cta">
+                <Link to="/auth?role=homeowner">
+                  I need a roof quote
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
+              <Button asChild className="rounded-full bg-orange-600 px-6 py-6 text-base hover:bg-orange-700" data-testid="hero-contractor-cta">
+                <Link to="/auth?role=contractor">I’m a contractor</Link>
+              </Button>
               <Button asChild variant="outline" className="rounded-full px-6 py-6 text-base" data-testid="hero-secondary-cta">
-                <Link to="/dashboard">See the marketplace model</Link>
+                <Link to="/pricing">See pricing & roles</Link>
               </Button>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
               {[
                 {
-                  label: "Roofle benchmark",
-                  value: plans ? `$${plans.roofle_benchmark.monthly}/mo + $${plans.roofle_benchmark.setup_fee}` : "Loading",
-                  detail: "Monthly + setup from Roofle pricing page",
+                  label: "Accuracy",
+                  value: "Manual correction",
+                  detail: "Users can refine the roof shape instead of trusting a blind instant guess.",
                 },
                 {
-                  label: "Your monthly edge",
-                  value: plans ? `$${monthlySavings} saved / contractor` : "Loading",
-                  detail: "30% lower than their monthly plan",
+                  label: "Security",
+                  value: "Role-based access",
+                  detail: "Profiles, login, and gated messaging keep the conversation controlled and trustworthy.",
                 },
                 {
-                  label: "Homeowner fee",
-                  value: plans ? `$${plans.homeowner_packages[0].price}` : "Loading",
-                  detail: "Low-friction seriousness filter",
+                  label: "Transparency",
+                  value: "What we do + how",
+                  detail: "The landing flow clearly explains the journey, pricing separation, and communication rules.",
                 },
               ].map((item, index) => (
-                <Card key={item.label} className="rounded-3xl border-slate-200 shadow-sm stagger-rise" style={{ animationDelay: `${index * 90}ms` }}>
+                <Card key={item.label} className="rounded-3xl border-slate-100 bg-white shadow-[0_12px_40px_-24px_rgba(15,23,42,0.35)]">
                   <CardContent className="space-y-2 p-5">
                     <p className="text-sm uppercase tracking-[0.2em] text-slate-500" data-testid={`hero-stat-label-${index}`}>
                       {item.label}
                     </p>
-                    <p className="text-3xl font-black text-slate-900" data-testid={`hero-stat-value-${index}`}>
+                    <p className="text-2xl font-semibold text-slate-900" data-testid={`hero-stat-value-${index}`}>
                       {item.value}
                     </p>
                     <p className="text-sm text-slate-600">{item.detail}</p>
@@ -107,18 +104,18 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-100 shadow-xl shadow-slate-900/10" data-testid="hero-image-panel">
+          <div className="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-100 shadow-[0_24px_70px_-36px_rgba(15,23,42,0.45)]" data-testid="hero-image-panel">
             <img src={heroImage} alt="Modern house roof" className="aspect-[4/5] w-full object-cover object-center" />
-            <div className="absolute inset-x-4 bottom-4 rounded-[1.5rem] border border-white/50 bg-white/90 p-4 backdrop-blur-sm">
+            <div className="absolute inset-x-4 bottom-4 rounded-[1.5rem] border border-white/60 bg-white/90 p-4 backdrop-blur-sm">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Measurement confidence</p>
-                  <p className="text-3xl font-black text-slate-900" data-testid="hero-confidence-value">92%</p>
+                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Messaging rule</p>
+                  <p className="text-xl font-semibold text-slate-900" data-testid="hero-confidence-value">Homeowners start, contractors reply</p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Marketplace model</p>
+                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Trust layer</p>
                   <p className="text-sm font-medium text-slate-900" data-testid="hero-marketplace-value">
-                    Contractor subscription + homeowner match fee
+                    Specific profiles, secure login, and transparent workflow visibility
                   </p>
                 </div>
               </div>
@@ -127,14 +124,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section-shell surface-dots border-b border-slate-200">
+      <section className="section-shell border-b border-slate-200 bg-slate-50">
         <div className="content-shell space-y-10">
           <div className="max-w-3xl space-y-4">
-            <p className="eyebrow">Research summary</p>
-            <h2 className="text-4xl font-bold text-slate-900 md:text-5xl">What Roofle gets right, and where this rebuild wins.</h2>
+            <p className="eyebrow">What we do</p>
+            <h2 className="text-4xl font-semibold text-slate-900 md:text-5xl">A clearer, safer journey from roof interest to contractor connection.</h2>
             <p className="text-base leading-7 text-slate-600 md:text-lg">
-              I researched Roofle’s public positioning, product flow, and pricing. The biggest issue is over-reliance on
-              instant location-based measurement without enough user correction or transparent input controls.
+              The product is designed around clarity. Homeowners understand how measurements are created. Contractors see
+              where their leads come from. Both sides work through secure profiles and controlled messaging.
             </p>
           </div>
 
@@ -176,33 +173,33 @@ export default function HomePage() {
               {
                 title: "For homeowners",
                 points: [
-                  "Capture urgency, financing, budget, material preference, and property type",
-                  "Show a measurement workspace instead of a black-box instant estimate",
-                  "Use a low fee to unlock serious contractor matches",
+                  "Build a detailed property and project profile before asking for help",
+                  "See how the roof is measured through guided outline tools",
+                  "Message matched contractors from one secure inbox after starting the conversation",
                 ],
               },
               {
                 title: "For contractors",
                 points: [
-                  "Monthly subscription is priced 30% below Roofle’s benchmark",
-                  "Lead quality improves because homeowner data is richer",
-                  "Service areas, materials, and certifications shape match scoring",
+                  "Receive richer homeowner context before spending time on follow-up",
+                  "Reply only after a homeowner initiates, keeping outreach more trusted",
+                  "Use a profile that highlights coverage, specialties, certifications, and fit",
                 ],
               },
               {
-                title: "For your business",
+                title: "How it works",
                 points: [
-                  "Hybrid monetization protects margins from weak lead volume months",
-                  "Priority routing and annual plans create upsell space",
-                  "Admin intelligence keeps competitor pricing visible inside the product",
+                  "1. User chooses their role and creates a secure account",
+                  "2. Homeowner builds a profile, measures the roof, and requests matches",
+                  "3. The platform unlocks trusted introductions and keeps the communication clean",
                 ],
               },
               {
-                title: "For mobile app expansion",
+                title: "Why it feels trustworthy",
                 points: [
-                  "Wizard-driven flows already fit mobile screens",
-                  "Contractor dashboards are card-based and install-friendly",
-                  "Checkout and measurement logic are API-first for future apps",
+                  "Transparent process copy instead of hidden black-box claims",
+                  "Role-specific pricing is separated into its own menu and page",
+                  "Modern UI patterns reduce friction while reinforcing security and seriousness",
                 ],
               },
             ].map((block, index) => (
@@ -227,49 +224,68 @@ export default function HomePage() {
       </section>
 
       <section className="section-shell border-b border-slate-200 bg-slate-950 text-white">
-        <div className="content-shell space-y-8">
-          <div className="max-w-3xl space-y-4">
-            <p className="eyebrow text-slate-400">Monetization system</p>
-            <h2 className="text-4xl font-bold md:text-5xl">Charge less than Roofle, but monetize more intelligently.</h2>
+        <div className="content-shell grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+          <div className="space-y-4">
+            <p className="eyebrow text-slate-400">How we do it</p>
+            <h2 className="text-4xl font-semibold md:text-5xl">The product explains the process, not just the promise.</h2>
             <p className="text-base leading-7 text-slate-300 md:text-lg">
-              The best profitability move is not just copying their subscription. It is pairing contractor plans with a
-              small homeowner seriousness fee and a priority-routing upgrade.
+              Measurement, profile quality, contractor fit, and communication permissions are all visible. That makes the
+              experience feel more serious, more transparent, and easier to trust.
             </p>
+            <Button asChild className="rounded-full bg-orange-600 px-6 hover:bg-orange-700" data-testid="landing-pricing-cta">
+              <Link to="/pricing">View role-based pricing</Link>
+            </Button>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-3">
-            {loading
-              ? Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-56 rounded-3xl bg-slate-800" />)
-              : [
-                  {
-                    title: "Roofle benchmark",
-                    value: `$${plans.roofle_benchmark.monthly}/mo + $${plans.roofle_benchmark.setup_fee} setup`,
-                    detail: `$${plans.roofle_benchmark.annual}/yr annual plan`,
-                    tone: "border-slate-700 bg-slate-900",
-                  },
-                  {
-                    title: plans.contractor_plans[0].label,
-                    value: `$${plans.contractor_plans[0].price}/mo + $${plans.contractor_plans[0].setup_fee} setup`,
-                    detail: plans.contractor_plans[0].highlight,
-                    tone: "border-blue-500/30 bg-blue-500/10",
-                  },
-                  {
-                    title: plans.homeowner_packages[0].label,
-                    value: `$${plans.homeowner_packages[0].price} fee`,
-                    detail: "Filters low-intent traffic and funds concierge-quality matching.",
-                    tone: "border-orange-500/30 bg-orange-500/10",
-                  },
-                ].map((plan, index) => (
-                  <Card key={plan.title} className={`rounded-3xl text-white shadow-none ${plan.tone}`}>
-                    <CardContent className="space-y-4 p-6">
-                      <p className="text-sm uppercase tracking-[0.2em] text-slate-300" data-testid={`pricing-card-title-${index}`}>
-                        {plan.title}
-                      </p>
-                      <p className="text-4xl font-black" data-testid={`pricing-card-value-${index}`}>{plan.value}</p>
-                      <p className="text-sm leading-6 text-slate-300">{plan.detail}</p>
-                    </CardContent>
-                  </Card>
-                ))}
+          <div className="grid gap-5 md:grid-cols-2">
+            {[
+              { icon: Eye, title: "Transparent measurement", text: "Users search the address, view the roof canvas, and manually correct the outline." },
+              { icon: Sparkles, title: "Specific profiles", text: "Every role gets a tailored profile with the details needed to create trust before the first call." },
+              { icon: MessageSquareText, title: "Gated messaging", text: "Homeowners initiate. Contractors reply only after receiving the first message." },
+              { icon: ShieldCheck, title: "Secure access", text: "Email/password and Google sign-in create a cleaner, more reliable customer journey." },
+            ].map(({ icon: Icon, title, text }, index) => (
+              <Card key={title} className="rounded-3xl border border-slate-800 bg-slate-900 text-white shadow-none">
+                <CardContent className="space-y-4 p-6">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-600/20 text-orange-300">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-semibold" data-testid={`trust-card-title-${index}`}>{title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-300">{text}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section-shell border-b border-slate-200 bg-white">
+        <div className="content-shell grid gap-8 lg:grid-cols-2">
+          <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-100 shadow-[0_24px_70px_-36px_rgba(15,23,42,0.35)]" data-testid="homeowner-image-card">
+            <img src={homeownerImage} alt="Happy homeowner" className="aspect-[4/3] h-full w-full object-cover object-center" />
+          </div>
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <p className="eyebrow">Designed to retain both sides</p>
+              <h2 className="text-4xl font-semibold text-slate-900 md:text-5xl">A clean experience that helps the match happen faster.</h2>
+              <p className="text-base leading-7 text-slate-600 md:text-lg">
+                Instead of pushing raw pricing and aggressive claims upfront, the product organizes trust first: what the
+                platform does, how the estimate is created, who can talk to whom, and where pricing belongs in the menu.
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                "Separate pricing paths for homeowners and contractors",
+                "Role-specific onboarding and profile pages",
+                "Secure inbox with homeowner-first initiation",
+                "Modern layout focused on clarity and action",
+              ].map((item, index) => (
+                <div key={item} className="rounded-3xl border border-slate-200 bg-slate-50 p-5 text-sm leading-6 text-slate-700" data-testid={`retention-card-${index}`}>
+                  {item}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -279,10 +295,10 @@ export default function HomePage() {
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="max-w-3xl space-y-4">
               <p className="eyebrow">Marketplace preview</p>
-              <h2 className="text-4xl font-bold text-slate-900 md:text-5xl">Featured contractors already seeded into the marketplace.</h2>
+              <h2 className="text-4xl font-semibold text-slate-900 md:text-5xl">Featured contractor profiles that show capability, fit, and trust.</h2>
             </div>
             <Button asChild variant="outline" className="rounded-full" data-testid="featured-contractors-cta">
-              <Link to="/dashboard">Open contractor marketplace</Link>
+              <Link to="/auth?role=contractor">Create contractor account</Link>
             </Button>
           </div>
 
@@ -315,6 +331,25 @@ export default function HomePage() {
                     </CardContent>
                   </Card>
                 ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section-shell bg-slate-50">
+        <div className="content-shell rounded-[2rem] border border-slate-200 bg-white p-8 md:p-12">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-3xl space-y-3">
+              <p className="eyebrow">Ready to launch the experience</p>
+              <h2 className="text-4xl font-semibold text-slate-900 md:text-5xl">Choose your role, create your secure profile, and start the right workflow.</h2>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button asChild className="rounded-full bg-slate-900 px-6 hover:bg-slate-800" data-testid="landing-final-homeowner-cta">
+                <Link to="/auth?role=homeowner">Join as homeowner</Link>
+              </Button>
+              <Button asChild className="rounded-full bg-orange-600 px-6 hover:bg-orange-700" data-testid="landing-final-contractor-cta">
+                <Link to="/auth?role=contractor">Join as contractor</Link>
+              </Button>
+            </div>
           </div>
         </div>
       </section>

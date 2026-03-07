@@ -1,11 +1,13 @@
 import logging
 import math
 import os
+import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 
+import requests
 from dotenv import load_dotenv
 from emergentintegrations.payments.stripe.checkout import (
     CheckoutSessionRequest,
@@ -13,8 +15,9 @@ from emergentintegrations.payments.stripe.checkout import (
     CheckoutStatusResponse,
     StripeCheckout,
 )
-from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from motor.motor_asyncio import AsyncIOMotorClient
+from passlib.context import CryptContext
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from pymongo import ReturnDocument
 from starlette.middleware.cors import CORSMiddleware
@@ -35,6 +38,10 @@ logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger(__name__)
+password_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+SESSION_DURATION_DAYS = 7
+OAUTH_SESSION_DATA_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
 
 ROOFLE_BENCHMARK = {
     "monthly": 350,
@@ -183,6 +190,111 @@ def validate_package_for_entity(package: Dict[str, Any], entity_type: str) -> No
         raise HTTPException(status_code=400, detail="Selected package does not match the payment flow.")
 
 
+def hash_password(password: str) -> str:
+    return password_context.hash(password)
+
+
+def verify_password(password: str, password_hash: Optional[str]) -> bool:
+    if not password_hash:
+        return False
+    return password_context.verify(password, password_hash)
+
+
+def normalize_expiry(value: Any) -> datetime:
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value)
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value
+
+
+async def create_user_session(user_id: str, session_token: Optional[str] = None) -> str:
+    token = session_token or secrets.token_urlsafe(32)
+    await db.user_sessions.insert_one(
+        {
+            "id": new_id("sess"),
+            "user_id": user_id,
+            "session_token": token,
+            "expires_at": (datetime.now(timezone.utc) + timedelta(days=SESSION_DURATION_DAYS)).isoformat(),
+            "created_at": utc_now_iso(),
+        }
+    )
+    return token
+
+
+def set_session_cookie(response: Response, session_token: str) -> None:
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/",
+        max_age=SESSION_DURATION_DAYS * 24 * 60 * 60,
+    )
+
+
+def clear_session_cookie(response: Response) -> None:
+    response.delete_cookie(
+        key="session_token",
+        path="/",
+        secure=True,
+        samesite="none",
+    )
+
+
+async def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
+    return await db.users.find_one({"email": email.lower()}, {"_id": 0})
+
+
+def get_session_token_from_request(request: Request) -> Optional[str]:
+    cookie_token = request.cookies.get("session_token")
+    if cookie_token:
+        return cookie_token
+
+    authorization = request.headers.get("Authorization", "")
+    if authorization.lower().startswith("bearer "):
+        return authorization.split(" ", 1)[1]
+    return None
+
+
+async def get_current_user_doc(request: Request) -> Dict[str, Any]:
+    session_token = get_session_token_from_request(request)
+    if not session_token:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    session_doc = await db.user_sessions.find_one({"session_token": session_token}, {"_id": 0})
+    if not session_doc:
+        raise HTTPException(status_code=401, detail="Invalid session.")
+
+    expires_at = normalize_expiry(session_doc["expires_at"])
+    if expires_at < datetime.now(timezone.utc):
+        await db.user_sessions.delete_one({"session_token": session_token})
+        raise HTTPException(status_code=401, detail="Session expired.")
+
+    user_doc = await db.users.find_one({"user_id": session_doc["user_id"]}, {"_id": 0})
+    if not user_doc:
+        raise HTTPException(status_code=401, detail="User not found.")
+    return user_doc
+
+
+def ensure_role(user_doc: Dict[str, Any], expected_role: str) -> None:
+    if user_doc.get("role") != expected_role:
+        raise HTTPException(status_code=403, detail="You do not have access to this area.")
+
+
+async def get_accessible_conversation(conversation_id: str, user_doc: Dict[str, Any]) -> Dict[str, Any]:
+    conversation = await db.conversations.find_one({"id": conversation_id}, {"_id": 0})
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found.")
+
+    if user_doc["role"] == "homeowner" and conversation.get("homeowner_user_id") != user_doc["user_id"]:
+        raise HTTPException(status_code=403, detail="Conversation access denied.")
+    if user_doc["role"] == "contractor" and conversation.get("contractor_user_id") != user_doc["user_id"]:
+        raise HTTPException(status_code=403, detail="Conversation access denied.")
+    return conversation
+
+
 def polygon_metrics(points: List["RoofPoint"]) -> Dict[str, float]:
     if len(points) < 3:
         raise HTTPException(status_code=400, detail="At least 3 polygon points are required.")
@@ -259,6 +371,7 @@ async def build_quote_matches(
                 "specialty": contractor.get("specialty", "Residential roofing"),
                 "response_sla": contractor.get("response_sla", "Same-day"),
                 "monthly_plan": contractor.get("subscription_plan") or "contractor_monthly_core",
+                "message_ready": bool(contractor.get("user_id")),
             }
         )
 
@@ -344,6 +457,38 @@ class ServiceArea(BaseModel):
     regions: List[str] = Field(default_factory=list)
 
 
+class AppUser(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    user_id: str
+    email: EmailStr
+    name: str
+    role: Literal["homeowner", "contractor"]
+    auth_provider: str
+    picture: Optional[str] = None
+    homeowner_profile_id: Optional[str] = None
+    contractor_profile_id: Optional[str] = None
+    created_at: str
+    updated_at: str
+
+
+class RegisterRequest(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+    role: Literal["homeowner", "contractor"]
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class OAuthSessionExchangeRequest(BaseModel):
+    session_id: str
+    role: Literal["homeowner", "contractor"] = "homeowner"
+
+
 class HomeownerProfileCreate(BaseModel):
     full_name: str
     email: EmailStr
@@ -366,6 +511,7 @@ class HomeownerProfile(HomeownerProfileCreate):
     model_config = ConfigDict(extra="ignore")
 
     id: str = Field(default_factory=lambda: new_id("home"))
+    user_id: Optional[str] = None
     created_at: str = Field(default_factory=utc_now_iso)
     updated_at: str = Field(default_factory=utc_now_iso)
 
@@ -390,6 +536,7 @@ class ContractorProfile(ContractorProfileCreate):
     model_config = ConfigDict(extra="ignore")
 
     id: str = Field(default_factory=lambda: new_id("con"))
+    user_id: Optional[str] = None
     plan_status: str = "draft"
     subscription_plan: Optional[str] = None
     subscription_active_until: Optional[str] = None
@@ -433,6 +580,7 @@ class QuoteMatch(BaseModel):
     specialty: str
     response_sla: str
     monthly_plan: str
+    message_ready: bool = False
 
 
 class QuoteRequestCreate(BaseModel):
@@ -481,92 +629,502 @@ class PaymentCheckoutResponse(BaseModel):
     session_id: str
 
 
+class ConversationStartRequest(BaseModel):
+    contractor_id: str
+    quote_id: str
+    subject: str
+    initial_message: str
+
+
+class ConversationMessageRequest(BaseModel):
+    content: str
+
+
+class ConversationMessage(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: str = Field(default_factory=lambda: new_id("msg"))
+    conversation_id: str
+    sender_user_id: str
+    sender_role: Literal["homeowner", "contractor"]
+    content: str
+    created_at: str = Field(default_factory=utc_now_iso)
+
+
+class ConversationThread(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: str = Field(default_factory=lambda: new_id("conv"))
+    quote_id: str
+    subject: str
+    homeowner_user_id: str
+    contractor_user_id: str
+    homeowner_profile_id: str
+    contractor_profile_id: str
+    homeowner_name: str
+    contractor_name: str
+    contractor_company_name: str
+    created_at: str = Field(default_factory=utc_now_iso)
+    updated_at: str = Field(default_factory=utc_now_iso)
+    last_message_at: str = Field(default_factory=utc_now_iso)
+    last_message_preview: str = ""
+
+
 @app.on_event("startup")
 async def seed_contractors() -> None:
-    if await db.contractor_profiles.count_documents({}) > 0:
-        return
-
-    sample_contractors = [
-        ContractorProfile(
-            company_name="Summit Ridge Roofing",
-            contact_name="Ava Brooks",
-            email="ava@summitridge.example",
-            phone="(214) 555-0148",
-            website="https://summitridge.example",
-            service_areas=[ServiceArea(country="US", regions=["Texas", "Oklahoma"])],
-            materials=["Asphalt Shingle", "Metal"],
-            specialty="Storm restoration and residential replacement",
-            crew_size=4,
-            monthly_capacity=24,
-            financing_supported=True,
-            certifications=["GAF Certified", "Owens Corning Preferred"],
-            value_props=["48-hour site visit", "Insurance supplement support"],
-            plan_status="active",
-            subscription_plan="contractor_annual_scale",
-            subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=240)).isoformat(),
-        ).model_dump(),
-        ContractorProfile(
-            company_name="NorthPeak Exteriors",
-            contact_name="Liam Carter",
-            email="liam@northpeak.example",
-            phone="(403) 555-0111",
-            website="https://northpeak.example",
-            service_areas=[ServiceArea(country="Canada", regions=["Alberta", "British Columbia"])],
-            materials=["Metal", "Composite"],
-            specialty="High-slope roofs and premium metal systems",
-            crew_size=3,
-            monthly_capacity=16,
-            financing_supported=False,
-            certifications=["COR Safety", "IKO ShieldPRO"],
-            value_props=["Snow-load planning", "Photo-rich proposals"],
-            plan_status="active",
-            subscription_plan="contractor_monthly_core",
-            subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=26)).isoformat(),
-        ).model_dump(),
-        ContractorProfile(
-            company_name="BlueLine Roofing Co.",
-            contact_name="Noah Chen",
-            email="noah@blueline.example",
-            phone="(206) 555-0107",
-            website="https://blueline.example",
-            service_areas=[ServiceArea(country="US", regions=["Washington", "Oregon"])],
-            materials=["Asphalt Shingle", "Composite"],
-            specialty="Insurance-backed reroof projects",
-            crew_size=5,
-            monthly_capacity=30,
-            financing_supported=True,
-            certifications=["CertainTeed SELECT ShingleMaster"],
-            value_props=["Weekend consultation slots", "Material visualization"],
-            plan_status="active",
-            subscription_plan="contractor_monthly_core",
-            subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=18)).isoformat(),
-        ).model_dump(),
-        ContractorProfile(
-            company_name="Maple Crown Roofing",
-            contact_name="Sofia Martin",
-            email="sofia@maplecrown.example",
-            phone="(647) 555-0199",
-            website="https://maplecrown.example",
-            service_areas=[ServiceArea(country="Canada", regions=["Ontario", "Quebec"])],
-            materials=["Asphalt Shingle", "Metal"],
-            specialty="Urban reroofs and leak response",
-            crew_size=2,
-            monthly_capacity=12,
-            financing_supported=True,
-            certifications=["BP Canada Certified"],
-            value_props=["Emergency tarping", "Multi-family expertise"],
-            plan_status="active",
-            subscription_plan="contractor_annual_scale",
-            subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=300)).isoformat(),
-        ).model_dump(),
+    seed_definitions = [
+        {
+            "name": "Ava Brooks",
+            "picture": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?crop=faces&fit=crop&w=200&h=200",
+            "profile": ContractorProfile(
+                company_name="Summit Ridge Roofing",
+                contact_name="Ava Brooks",
+                email="ava@summitridge.example",
+                phone="(214) 555-0148",
+                website="https://summitridge.example",
+                service_areas=[ServiceArea(country="US", regions=["Texas", "Oklahoma"])],
+                materials=["Asphalt Shingle", "Metal"],
+                specialty="Storm restoration and residential replacement",
+                crew_size=4,
+                monthly_capacity=24,
+                financing_supported=True,
+                certifications=["GAF Certified", "Owens Corning Preferred"],
+                value_props=["48-hour site visit", "Insurance supplement support"],
+                plan_status="active",
+                subscription_plan="contractor_annual_scale",
+                subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=240)).isoformat(),
+            ).model_dump(),
+        },
+        {
+            "name": "Liam Carter",
+            "picture": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?crop=faces&fit=crop&w=200&h=200",
+            "profile": ContractorProfile(
+                company_name="NorthPeak Exteriors",
+                contact_name="Liam Carter",
+                email="liam@northpeak.example",
+                phone="(403) 555-0111",
+                website="https://northpeak.example",
+                service_areas=[ServiceArea(country="Canada", regions=["Alberta", "British Columbia"])],
+                materials=["Metal", "Composite"],
+                specialty="High-slope roofs and premium metal systems",
+                crew_size=3,
+                monthly_capacity=16,
+                financing_supported=False,
+                certifications=["COR Safety", "IKO ShieldPRO"],
+                value_props=["Snow-load planning", "Photo-rich proposals"],
+                plan_status="active",
+                subscription_plan="contractor_monthly_core",
+                subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=26)).isoformat(),
+            ).model_dump(),
+        },
+        {
+            "name": "Noah Chen",
+            "picture": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?crop=faces&fit=crop&w=200&h=200",
+            "profile": ContractorProfile(
+                company_name="BlueLine Roofing Co.",
+                contact_name="Noah Chen",
+                email="noah@blueline.example",
+                phone="(206) 555-0107",
+                website="https://blueline.example",
+                service_areas=[ServiceArea(country="US", regions=["Washington", "Oregon"])],
+                materials=["Asphalt Shingle", "Composite"],
+                specialty="Insurance-backed reroof projects",
+                crew_size=5,
+                monthly_capacity=30,
+                financing_supported=True,
+                certifications=["CertainTeed SELECT ShingleMaster"],
+                value_props=["Weekend consultation slots", "Material visualization"],
+                plan_status="active",
+                subscription_plan="contractor_monthly_core",
+                subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=18)).isoformat(),
+            ).model_dump(),
+        },
+        {
+            "name": "Sofia Martin",
+            "picture": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?crop=faces&fit=crop&w=200&h=200",
+            "profile": ContractorProfile(
+                company_name="Maple Crown Roofing",
+                contact_name="Sofia Martin",
+                email="sofia@maplecrown.example",
+                phone="(647) 555-0199",
+                website="https://maplecrown.example",
+                service_areas=[ServiceArea(country="Canada", regions=["Ontario", "Quebec"])],
+                materials=["Asphalt Shingle", "Metal"],
+                specialty="Urban reroofs and leak response",
+                crew_size=2,
+                monthly_capacity=12,
+                financing_supported=True,
+                certifications=["BP Canada Certified"],
+                value_props=["Emergency tarping", "Multi-family expertise"],
+                plan_status="active",
+                subscription_plan="contractor_annual_scale",
+                subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=300)).isoformat(),
+            ).model_dump(),
+        },
     ]
-    await db.contractor_profiles.insert_many(sample_contractors)
-    logger.info("Seeded sample contractor marketplace data.")
+
+    for seed in seed_definitions:
+        profile_doc = seed["profile"]
+        existing_profile = await db.contractor_profiles.find_one({"email": profile_doc["email"]}, {"_id": 0})
+        if existing_profile:
+            contractor_profile_id = existing_profile["id"]
+        else:
+            await db.contractor_profiles.insert_one(profile_doc)
+            contractor_profile_id = profile_doc["id"]
+
+        existing_user = await db.users.find_one({"email": profile_doc["email"]}, {"_id": 0})
+        if existing_user:
+            user_id = existing_user["user_id"]
+            await db.users.update_one(
+                {"user_id": user_id},
+                {
+                    "$set": {
+                        "role": "contractor",
+                        "contractor_profile_id": contractor_profile_id,
+                        "picture": seed["picture"],
+                        "updated_at": utc_now_iso(),
+                    }
+                },
+            )
+        else:
+            user_id = new_id("user")
+            await db.users.insert_one(
+                {
+                    "user_id": user_id,
+                    "email": profile_doc["email"].lower(),
+                    "name": seed["name"],
+                    "role": "contractor",
+                    "auth_provider": "seed",
+                    "picture": seed["picture"],
+                    "contractor_profile_id": contractor_profile_id,
+                    "homeowner_profile_id": None,
+                    "created_at": utc_now_iso(),
+                    "updated_at": utc_now_iso(),
+                }
+            )
+
+        await db.contractor_profiles.update_one(
+            {"id": contractor_profile_id},
+            {"$set": {"user_id": user_id, "updated_at": utc_now_iso()}},
+        )
+
+    logger.info("Seeded contractor marketplace data and linked contractor users.")
 
 
 @api_router.get("/")
 async def root() -> Dict[str, str]:
     return {"message": "RoofPro Marketplace API"}
+
+
+@api_router.post("/auth/register", response_model=AppUser)
+async def register_user(payload: RegisterRequest, response: Response) -> AppUser:
+    existing_user = await get_user_by_email(str(payload.email))
+    if existing_user:
+        raise HTTPException(status_code=400, detail="An account with this email already exists.")
+
+    now = utc_now_iso()
+    user_doc = {
+        "user_id": new_id("user"),
+        "email": str(payload.email).lower(),
+        "name": payload.name,
+        "role": payload.role,
+        "auth_provider": "local",
+        "picture": None,
+        "password_hash": hash_password(payload.password),
+        "homeowner_profile_id": None,
+        "contractor_profile_id": None,
+        "created_at": now,
+        "updated_at": now,
+    }
+    await db.users.insert_one(user_doc)
+    session_token = await create_user_session(user_doc["user_id"])
+    set_session_cookie(response, session_token)
+    return AppUser(**{k: v for k, v in user_doc.items() if k != "password_hash"})
+
+
+@api_router.post("/auth/login", response_model=AppUser)
+async def login_user(payload: LoginRequest, response: Response) -> AppUser:
+    user_doc = await get_user_by_email(str(payload.email))
+    if not user_doc or not verify_password(payload.password, user_doc.get("password_hash")):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    session_token = await create_user_session(user_doc["user_id"])
+    set_session_cookie(response, session_token)
+    return AppUser(**{k: v for k, v in user_doc.items() if k != "password_hash"})
+
+
+@api_router.post("/auth/oauth/session", response_model=AppUser)
+async def exchange_oauth_session(
+    payload: OAuthSessionExchangeRequest,
+    response: Response,
+) -> AppUser:
+    oauth_response = requests.get(
+        OAUTH_SESSION_DATA_URL,
+        headers={"X-Session-ID": payload.session_id},
+        timeout=30,
+    )
+    if oauth_response.status_code != 200:
+        raise HTTPException(status_code=401, detail="Unable to verify Google session.")
+
+    session_data = oauth_response.json()
+    existing_user = await get_user_by_email(session_data["email"])
+    now = utc_now_iso()
+
+    if existing_user:
+        await db.users.update_one(
+            {"user_id": existing_user["user_id"]},
+            {
+                "$set": {
+                    "name": session_data.get("name") or existing_user["name"],
+                    "picture": session_data.get("picture"),
+                    "auth_provider": "google",
+                    "updated_at": now,
+                }
+            },
+        )
+        user_doc = await db.users.find_one({"user_id": existing_user["user_id"]}, {"_id": 0})
+    else:
+        user_doc = {
+            "user_id": new_id("user"),
+            "email": session_data["email"].lower(),
+            "name": session_data.get("name") or session_data["email"].split("@")[0],
+            "role": payload.role,
+            "auth_provider": "google",
+            "picture": session_data.get("picture"),
+            "password_hash": None,
+            "homeowner_profile_id": None,
+            "contractor_profile_id": None,
+            "created_at": now,
+            "updated_at": now,
+        }
+        await db.users.insert_one(user_doc)
+
+    await db.user_sessions.delete_many({"session_token": session_data["session_token"]})
+    await create_user_session(user_doc["user_id"], session_data["session_token"])
+    set_session_cookie(response, session_data["session_token"])
+    fresh_user = await db.users.find_one({"user_id": user_doc["user_id"]}, {"_id": 0})
+    return AppUser(**{k: v for k, v in fresh_user.items() if k != "password_hash"})
+
+
+@api_router.get("/auth/me", response_model=AppUser)
+async def get_authenticated_user(request: Request) -> AppUser:
+    user_doc = await get_current_user_doc(request)
+    return AppUser(**{k: v for k, v in user_doc.items() if k != "password_hash"})
+
+
+@api_router.post("/auth/logout")
+async def logout_user(request: Request, response: Response) -> Dict[str, str]:
+    session_token = get_session_token_from_request(request)
+    if session_token:
+        await db.user_sessions.delete_many({"session_token": session_token})
+    clear_session_cookie(response)
+    return {"status": "logged_out"}
+
+
+@api_router.get("/profile/homeowner")
+async def get_homeowner_workspace(request: Request) -> Dict[str, Any]:
+    user_doc = await get_current_user_doc(request)
+    ensure_role(user_doc, "homeowner")
+    profile = None
+    quotes: List[Dict[str, Any]] = []
+    if user_doc.get("homeowner_profile_id"):
+        profile = await db.homeowner_profiles.find_one({"id": user_doc["homeowner_profile_id"]}, {"_id": 0})
+        quotes = await db.quote_requests.find(
+            {"homeowner_profile_id": user_doc["homeowner_profile_id"]}, {"_id": 0}
+        ).sort("created_at", -1).to_list(10)
+
+    conversations = await db.conversations.find(
+        {"homeowner_user_id": user_doc["user_id"]}, {"_id": 0}
+    ).sort("updated_at", -1).to_list(10)
+    return {
+        "user": {k: v for k, v in user_doc.items() if k != "password_hash"},
+        "profile": profile,
+        "quotes": quotes,
+        "latest_matches": quotes[0].get("matches", []) if quotes else [],
+        "conversations": conversations,
+    }
+
+
+@api_router.put("/profile/homeowner", response_model=HomeownerProfile)
+async def upsert_homeowner_workspace(
+    payload: HomeownerProfileCreate,
+    request: Request,
+) -> HomeownerProfile:
+    user_doc = await get_current_user_doc(request)
+    ensure_role(user_doc, "homeowner")
+    now = utc_now_iso()
+
+    if user_doc.get("homeowner_profile_id"):
+        await db.homeowner_profiles.update_one(
+            {"id": user_doc["homeowner_profile_id"]},
+            {"$set": {**payload.model_dump(), "user_id": user_doc["user_id"], "updated_at": now}},
+        )
+        updated_profile = await db.homeowner_profiles.find_one(
+            {"id": user_doc["homeowner_profile_id"]}, {"_id": 0}
+        )
+        return HomeownerProfile(**updated_profile)
+
+    profile = HomeownerProfile(**payload.model_dump(), user_id=user_doc["user_id"])
+    await db.homeowner_profiles.insert_one(profile.model_dump())
+    await db.users.update_one(
+        {"user_id": user_doc["user_id"]},
+        {"$set": {"homeowner_profile_id": profile.id, "updated_at": now}},
+    )
+    return profile
+
+
+@api_router.get("/profile/contractor")
+async def get_contractor_workspace(request: Request) -> Dict[str, Any]:
+    user_doc = await get_current_user_doc(request)
+    ensure_role(user_doc, "contractor")
+    profile = None
+    if user_doc.get("contractor_profile_id"):
+        profile = await db.contractor_profiles.find_one({"id": user_doc["contractor_profile_id"]}, {"_id": 0})
+
+    conversations = await db.conversations.find(
+        {"contractor_user_id": user_doc["user_id"]}, {"_id": 0}
+    ).sort("updated_at", -1).to_list(10)
+    return {
+        "user": {k: v for k, v in user_doc.items() if k != "password_hash"},
+        "profile": profile,
+        "conversations": conversations,
+        "plan_catalog": CONTRACTOR_PLANS,
+    }
+
+
+@api_router.put("/profile/contractor", response_model=ContractorProfile)
+async def upsert_contractor_workspace(
+    payload: ContractorProfileCreate,
+    request: Request,
+) -> ContractorProfile:
+    user_doc = await get_current_user_doc(request)
+    ensure_role(user_doc, "contractor")
+    now = utc_now_iso()
+
+    if user_doc.get("contractor_profile_id"):
+        await db.contractor_profiles.update_one(
+            {"id": user_doc["contractor_profile_id"]},
+            {"$set": {**payload.model_dump(), "user_id": user_doc["user_id"], "updated_at": now}},
+        )
+        updated_profile = await db.contractor_profiles.find_one(
+            {"id": user_doc["contractor_profile_id"]}, {"_id": 0}
+        )
+        return ContractorProfile(**updated_profile)
+
+    profile = ContractorProfile(**payload.model_dump(), user_id=user_doc["user_id"])
+    await db.contractor_profiles.insert_one(profile.model_dump())
+    await db.users.update_one(
+        {"user_id": user_doc["user_id"]},
+        {"$set": {"contractor_profile_id": profile.id, "updated_at": now}},
+    )
+    return profile
+
+
+@api_router.get("/conversations")
+async def list_conversations(request: Request) -> Dict[str, Any]:
+    user_doc = await get_current_user_doc(request)
+    query = (
+        {"homeowner_user_id": user_doc["user_id"]}
+        if user_doc["role"] == "homeowner"
+        else {"contractor_user_id": user_doc["user_id"]}
+    )
+    conversations = await db.conversations.find(query, {"_id": 0}).sort("updated_at", -1).to_list(100)
+    return {"items": conversations}
+
+
+@api_router.post("/conversations", response_model=ConversationThread)
+async def start_conversation(payload: ConversationStartRequest, request: Request) -> ConversationThread:
+    user_doc = await get_current_user_doc(request)
+    ensure_role(user_doc, "homeowner")
+
+    homeowner_profile_id = user_doc.get("homeowner_profile_id")
+    if not homeowner_profile_id:
+        raise HTTPException(status_code=400, detail="Complete your homeowner profile first.")
+
+    quote_doc = await db.quote_requests.find_one(
+        {"id": payload.quote_id, "homeowner_profile_id": homeowner_profile_id}, {"_id": 0}
+    )
+    if not quote_doc:
+        raise HTTPException(status_code=404, detail="Quote request not found.")
+
+    matched_contractor_ids = {match["contractor_id"] for match in quote_doc.get("matches", [])}
+    if quote_doc.get("payment_status") != "paid":
+        raise HTTPException(status_code=403, detail="Pay the homeowner match fee before messaging contractors.")
+    if payload.contractor_id not in matched_contractor_ids:
+        raise HTTPException(status_code=403, detail="You can only message contractors matched to your quote.")
+
+    contractor_profile = await db.contractor_profiles.find_one({"id": payload.contractor_id}, {"_id": 0})
+    if not contractor_profile or not contractor_profile.get("user_id"):
+        raise HTTPException(status_code=400, detail="This contractor cannot receive messages yet.")
+
+    existing_conversation = await db.conversations.find_one(
+        {
+            "quote_id": payload.quote_id,
+            "homeowner_user_id": user_doc["user_id"],
+            "contractor_profile_id": payload.contractor_id,
+        },
+        {"_id": 0},
+    )
+    if existing_conversation:
+        return ConversationThread(**existing_conversation)
+
+    conversation = ConversationThread(
+        quote_id=payload.quote_id,
+        subject=payload.subject,
+        homeowner_user_id=user_doc["user_id"],
+        contractor_user_id=contractor_profile["user_id"],
+        homeowner_profile_id=homeowner_profile_id,
+        contractor_profile_id=payload.contractor_id,
+        homeowner_name=user_doc["name"],
+        contractor_name=contractor_profile.get("contact_name") or contractor_profile.get("company_name"),
+        contractor_company_name=contractor_profile["company_name"],
+        last_message_preview=payload.initial_message[:120],
+    )
+    await db.conversations.insert_one(conversation.model_dump())
+    message = ConversationMessage(
+        conversation_id=conversation.id,
+        sender_user_id=user_doc["user_id"],
+        sender_role="homeowner",
+        content=payload.initial_message,
+    )
+    await db.messages.insert_one(message.model_dump())
+    return conversation
+
+
+@api_router.get("/conversations/{conversation_id}")
+async def get_conversation(conversation_id: str, request: Request) -> Dict[str, Any]:
+    user_doc = await get_current_user_doc(request)
+    conversation = await get_accessible_conversation(conversation_id, user_doc)
+    messages = await db.messages.find({"conversation_id": conversation_id}, {"_id": 0}).sort("created_at", 1).to_list(200)
+    return {"conversation": conversation, "messages": messages}
+
+
+@api_router.post("/conversations/{conversation_id}/messages", response_model=ConversationMessage)
+async def add_conversation_message(
+    conversation_id: str,
+    payload: ConversationMessageRequest,
+    request: Request,
+) -> ConversationMessage:
+    user_doc = await get_current_user_doc(request)
+    await get_accessible_conversation(conversation_id, user_doc)
+    message = ConversationMessage(
+        conversation_id=conversation_id,
+        sender_user_id=user_doc["user_id"],
+        sender_role=user_doc["role"],
+        content=payload.content,
+    )
+    await db.messages.insert_one(message.model_dump())
+    await db.conversations.update_one(
+        {"id": conversation_id},
+        {
+            "$set": {
+                "updated_at": utc_now_iso(),
+                "last_message_at": message.created_at,
+                "last_message_preview": payload.content[:120],
+            }
+        },
+    )
+    return message
 
 
 @api_router.get("/research/summary")

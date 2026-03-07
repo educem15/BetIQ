@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -88,7 +88,7 @@ code {
     h4,
     h5,
     h6 {
-        font-family: "Barlow Condensed", sans-serif;
+        font-family: "Outfit", sans-serif;
         letter-spacing: -0.02em;
     }
     a,

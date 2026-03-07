@@ -1,39 +1,53 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { Home, LayoutDashboard, Ruler } from "lucide-react";
+import { BriefcaseBusiness, Home, LayoutDashboard, LogOut, MessageSquareText, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
 
-const navItems = [
-  { to: "/", label: "Why it wins", icon: Home },
-  { to: "/measure", label: "Measure roof", icon: Ruler },
-  { to: "/dashboard", label: "Marketplace", icon: LayoutDashboard },
+const publicNavItems = [
+  { to: "/", label: "What we do", icon: Home },
+  { to: "/pricing", label: "Pricing", icon: ShieldCheck },
 ];
 
 export const SiteShell = () => {
+  const { user, signOut } = useAuth();
+
+  const workspaceItems = user
+    ? [
+        { to: "/dashboard", label: "Workspace", icon: LayoutDashboard },
+        { to: "/messages", label: "Messages", icon: MessageSquareText },
+        {
+          to: user.role === "contractor" ? "/contractor/profile" : "/homeowner/profile",
+          label: "Profile",
+          icon: user.role === "contractor" ? BriefcaseBusiness : Home,
+        },
+      ]
+    : [];
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="content-shell flex items-center justify-between gap-4 py-4">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
+        <div className="content-shell flex flex-wrap items-center justify-between gap-4 py-4">
           <Link to="/" className="flex items-center gap-3" data-testid="site-logo-link">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-sm font-black text-white">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-sm font-black text-white shadow-lg shadow-slate-900/20">
               RP
             </div>
             <div>
-              <p className="text-2xl font-black leading-none text-slate-900">RoofPro</p>
+              <p className="text-2xl font-semibold leading-none text-slate-900">RoofPro</p>
               <p className="text-xs uppercase tracking-[0.25em] text-slate-500">Marketplace</p>
             </div>
           </Link>
 
-          <nav className="hidden items-center gap-2 md:flex" data-testid="main-navigation">
-            {navItems.map(({ to, label, icon: Icon }) => (
+          <nav className="hidden items-center gap-2 lg:flex" data-testid="main-navigation">
+            {[...publicNavItems, ...workspaceItems].map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
                 data-testid={`nav-link-${label.toLowerCase().replace(/\s+/g, "-")}`}
                 className={({ isActive }) =>
                   [
-                    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors duration-300",
                     isActive
-                      ? "bg-slate-900 text-white"
+                      ? "bg-slate-900 text-white shadow-lg shadow-slate-900/10"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                   ].join(" ")
                 }
@@ -44,9 +58,39 @@ export const SiteShell = () => {
             ))}
           </nav>
 
-          <Button asChild className="rounded-full bg-orange-500 px-5 hover:bg-orange-600" data-testid="header-get-started-button">
-            <Link to="/measure">Start measuring</Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <div className="hidden items-center rounded-full border border-slate-200 bg-slate-50 p-1 md:flex" data-testid="header-role-switcher">
+              <Link to="/auth?role=homeowner" className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900" data-testid="header-role-homeowner-link">
+                Homeowners
+              </Link>
+              <Link to="/auth?role=contractor" className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900" data-testid="header-role-contractor-link">
+                Contractors
+              </Link>
+            </div>
+
+            {user ? (
+              <>
+                <div className="hidden rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600 md:block" data-testid="header-user-pill">
+                  {user.name} · {user.role}
+                </div>
+                <Button asChild className="rounded-full bg-slate-900 px-5 hover:bg-slate-800" data-testid="header-workspace-button">
+                  <Link to={user.role === "contractor" ? "/contractor/profile" : "/homeowner/profile"}>My workspace</Link>
+                </Button>
+                <Button variant="outline" className="rounded-full" onClick={signOut} data-testid="header-logout-button">
+                  <LogOut className="mr-2 h-4 w-4" /> Log out
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button asChild variant="outline" className="rounded-full" data-testid="header-login-button">
+                  <Link to="/auth">Login</Link>
+                </Button>
+                <Button asChild className="rounded-full bg-orange-600 px-5 hover:bg-orange-700" data-testid="header-get-started-button">
+                  <Link to="/auth?role=homeowner">Get started</Link>
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -55,13 +99,13 @@ export const SiteShell = () => {
       </main>
 
       <footer className="border-t border-slate-200 bg-white">
-        <div className="content-shell flex flex-col gap-5 py-8 text-sm text-slate-600 md:flex-row md:items-center md:justify-between">
-          <div data-testid="footer-brand-summary">
+        <div className="content-shell flex flex-col gap-5 py-10 text-sm text-slate-600 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-lg" data-testid="footer-brand-summary">
             <p className="font-semibold text-slate-900">RoofPro Marketplace</p>
-            <p>Manual-correction roof measurement, better lead matching, and a 30%-lower pricing play.</p>
+            <p>Transparent roof measurement, trusted homeowner-to-contractor connections, and a cleaner lead marketplace built for conversion and retention.</p>
           </div>
           <div className="flex flex-wrap gap-4" data-testid="footer-links-group">
-            {navItems.map(({ to, label }) => (
+            {[...publicNavItems, ...workspaceItems].map(({ to, label }) => (
               <Link
                 key={to}
                 to={to}
@@ -71,6 +115,7 @@ export const SiteShell = () => {
                 {label}
               </Link>
             ))}
+            {!user ? <Link to="/auth" className="hover:text-slate-900" data-testid="footer-link-auth">Login</Link> : null}
           </div>
         </div>
       </footer>
