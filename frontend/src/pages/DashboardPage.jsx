@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, CreditCard, MessageSquareText, Ruler, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -15,7 +15,7 @@ export default function DashboardPage() {
   const [workspace, setWorkspace] = useState(null);
   const [pricing, setPricing] = useState(null);
 
-  const refreshData = async () => {
+  const refreshData = useCallback(async () => {
     try {
       const [overviewData, pricingData, workspaceData] = await Promise.all([
         api.getDashboardOverview(),
@@ -28,11 +28,11 @@ export default function DashboardPage() {
     } catch (error) {
       console.error(error);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     if (user) refreshData();
-  }, [user]);
+  }, [refreshData, user]);
 
   useEffect(() => {
     const sessionId = searchParams.get("session_id");
@@ -49,7 +49,7 @@ export default function DashboardPage() {
       }
     };
     poll();
-  }, [searchParams]);
+  }, [refreshData, searchParams]);
 
   const quickLinks = useMemo(() => {
     if (user?.role === "contractor") {

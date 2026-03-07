@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SendHorizontal } from "lucide-react";
 import { toast } from "sonner";
@@ -17,7 +17,7 @@ export default function MessagesPage() {
   const [thread, setThread] = useState(null);
   const [draft, setDraft] = useState("");
 
-  const loadConversations = async () => {
+  const loadConversations = useCallback(async () => {
     try {
       const data = await api.listConversations();
       setConversations(data.items || []);
@@ -27,11 +27,11 @@ export default function MessagesPage() {
     } catch (error) {
       console.error(error);
     }
-  };
+  }, [selectedId]);
 
   useEffect(() => {
     loadConversations();
-  }, []);
+  }, [loadConversations]);
 
   useEffect(() => {
     if (!selectedId) return;
