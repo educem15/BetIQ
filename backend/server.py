@@ -295,6 +295,59 @@ async def get_accessible_conversation(conversation_id: str, user_doc: Dict[str, 
     return conversation
 
 
+def sanitize_attachments(attachments: List["MessageAttachmentInput"]) -> List[Dict[str, Any]]:
+    sanitized: List[Dict[str, Any]] = []
+    for attachment in attachments:
+        if not (
+            attachment.mime_type.startswith("image/")
+            or attachment.mime_type == "application/pdf"
+        ):
+            raise HTTPException(status_code=400, detail="Only images and PDFs are allowed.")
+        if attachment.size_bytes > 4 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="Each attachment must be 4MB or smaller.")
+        sanitized.append(
+            {
+                "id": new_id("att"),
+                "file_name": attachment.file_name,
+                "mime_type": attachment.mime_type,
+                "size_bytes": attachment.size_bytes,
+                "data_url": attachment.data_url,
+            }
+        )
+    return sanitized
+
+
+async def get_latest_payment(entity_type: str, entity_id: Optional[str]) -> Optional[Dict[str, Any]]:
+    if not entity_id:
+        return None
+    payments = (
+        await db.payment_transactions.find(
+            {"entity_type": entity_type, "entity_id": entity_id},
+            {"_id": 0},
+        )
+        .sort("created_at", -1)
+        .to_list(1)
+    )
+    return payments[0] if payments else None
+
+
+async def mark_conversation_as_read(conversation_id: str, role: str) -> Dict[str, Any]:
+    field_prefix = "homeowner" if role == "homeowner" else "contractor"
+    await db.conversations.update_one(
+        {"id": conversation_id},
+        {
+            "$set": {
+                f"{field_prefix}_last_read_at": utc_now_iso(),
+                f"unread_{field_prefix}_count": 0,
+            }
+        },
+    )
+    refreshed = await db.conversations.find_one({"id": conversation_id}, {"_id": 0})
+    if not refreshed:
+        raise HTTPException(status_code=404, detail="Conversation not found.")
+    return refreshed
+
+
 def polygon_metrics(points: List["RoofPoint"]) -> Dict[str, float]:
     if len(points) < 3:
         raise HTTPException(status_code=400, detail="At least 3 polygon points are required.")
@@ -372,6 +425,11 @@ async def build_quote_matches(
                 "response_sla": contractor.get("response_sla", "Same-day"),
                 "monthly_plan": contractor.get("subscription_plan") or "contractor_monthly_core",
                 "message_ready": bool(contractor.get("user_id")),
+                "average_rating": float(contractor.get("average_rating", 4.8)),
+                "review_count": int(contractor.get("review_count", 0)),
+                "insured_verified": bool(contractor.get("insured_verified", False)),
+                "gallery_preview": contractor.get("gallery_images", [])[:3],
+                "review_highlights": contractor.get("review_highlights", [])[:2],
             }
         )
 
@@ -528,6 +586,14 @@ class ContractorProfileCreate(BaseModel):
     crew_size: int
     monthly_capacity: int
     financing_supported: bool = False
+    years_in_business: int = 0
+    average_rating: float = 4.8
+    review_count: int = 0
+    insured_verified: bool = False
+    license_number: str = ""
+    company_story: str = ""
+    gallery_images: List[str] = Field(default_factory=list)
+    review_highlights: List[str] = Field(default_factory=list)
     certifications: List[str] = Field(default_factory=list)
     value_props: List[str] = Field(default_factory=list)
 
@@ -581,6 +647,11 @@ class QuoteMatch(BaseModel):
     response_sla: str
     monthly_plan: str
     message_ready: bool = False
+    average_rating: float = 4.8
+    review_count: int = 0
+    insured_verified: bool = False
+    gallery_preview: List[str] = Field(default_factory=list)
+    review_highlights: List[str] = Field(default_factory=list)
 
 
 class QuoteRequestCreate(BaseModel):
@@ -636,8 +707,39 @@ class ConversationStartRequest(BaseModel):
     initial_message: str
 
 
+class MessageAttachmentInput(BaseModel):
+    file_name: str
+    mime_type: str
+    size_bytes: int
+    data_url: str
+
+
+class MessageAttachment(MessageAttachmentInput):
+    id: str = Field(default_factory=lambda: new_id("att"))
+
+
+class FollowUpCreateRequest(BaseModel):
+    title: str
+    due_at: str
+    note: str = ""
+    assignee_role: Literal["homeowner", "contractor"] = "contractor"
+
+
+class FollowUpItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: str = Field(default_factory=lambda: new_id("fup"))
+    title: str
+    due_at: str
+    note: str = ""
+    assignee_role: Literal["homeowner", "contractor"] = "contractor"
+    status: Literal["open", "done"] = "open"
+    created_at: str = Field(default_factory=utc_now_iso)
+
+
 class ConversationMessageRequest(BaseModel):
-    content: str
+    content: str = ""
+    attachments: List[MessageAttachmentInput] = Field(default_factory=list)
 
 
 class ConversationMessage(BaseModel):
@@ -648,6 +750,7 @@ class ConversationMessage(BaseModel):
     sender_user_id: str
     sender_role: Literal["homeowner", "contractor"]
     content: str
+    attachments: List[MessageAttachment] = Field(default_factory=list)
     created_at: str = Field(default_factory=utc_now_iso)
 
 
@@ -668,6 +771,12 @@ class ConversationThread(BaseModel):
     updated_at: str = Field(default_factory=utc_now_iso)
     last_message_at: str = Field(default_factory=utc_now_iso)
     last_message_preview: str = ""
+    homeowner_last_read_at: Optional[str] = None
+    contractor_last_read_at: Optional[str] = None
+    unread_homeowner_count: int = 0
+    unread_contractor_count: int = 0
+    has_attachments: bool = False
+    follow_ups: List[FollowUpItem] = Field(default_factory=list)
 
 
 @app.on_event("startup")
@@ -936,12 +1045,14 @@ async def get_homeowner_workspace(request: Request) -> Dict[str, Any]:
     conversations = await db.conversations.find(
         {"homeowner_user_id": user_doc["user_id"]}, {"_id": 0}
     ).sort("updated_at", -1).to_list(10)
+    latest_payment = await get_latest_payment("quote_request", quotes[0]["id"] if quotes else None)
     return {
         "user": {k: v for k, v in user_doc.items() if k != "password_hash"},
         "profile": profile,
         "quotes": quotes,
         "latest_matches": quotes[0].get("matches", []) if quotes else [],
         "conversations": conversations,
+        "latest_payment": latest_payment,
     }
 
 
@@ -984,11 +1095,16 @@ async def get_contractor_workspace(request: Request) -> Dict[str, Any]:
     conversations = await db.conversations.find(
         {"contractor_user_id": user_doc["user_id"]}, {"_id": 0}
     ).sort("updated_at", -1).to_list(10)
+    latest_payment = await get_latest_payment(
+        "contractor_subscription",
+        profile["id"] if profile else None,
+    )
     return {
         "user": {k: v for k, v in user_doc.items() if k != "password_hash"},
         "profile": profile,
         "conversations": conversations,
         "plan_catalog": CONTRACTOR_PLANS,
+        "latest_payment": latest_payment,
     }
 
 
@@ -1068,6 +1184,7 @@ async def start_conversation(payload: ConversationStartRequest, request: Request
     if existing_conversation:
         return ConversationThread(**existing_conversation)
 
+    initial_message_preview = payload.initial_message[:120]
     conversation = ConversationThread(
         quote_id=payload.quote_id,
         subject=payload.subject,
@@ -1078,7 +1195,9 @@ async def start_conversation(payload: ConversationStartRequest, request: Request
         homeowner_name=user_doc["name"],
         contractor_name=contractor_profile.get("contact_name") or contractor_profile.get("company_name"),
         contractor_company_name=contractor_profile["company_name"],
-        last_message_preview=payload.initial_message[:120],
+        last_message_preview=initial_message_preview,
+        homeowner_last_read_at=utc_now_iso(),
+        unread_contractor_count=1,
     )
     await db.conversations.insert_one(conversation.model_dump())
     message = ConversationMessage(
@@ -1094,7 +1213,8 @@ async def start_conversation(payload: ConversationStartRequest, request: Request
 @api_router.get("/conversations/{conversation_id}")
 async def get_conversation(conversation_id: str, request: Request) -> Dict[str, Any]:
     user_doc = await get_current_user_doc(request)
-    conversation = await get_accessible_conversation(conversation_id, user_doc)
+    await get_accessible_conversation(conversation_id, user_doc)
+    conversation = await mark_conversation_as_read(conversation_id, user_doc["role"])
     messages = await db.messages.find({"conversation_id": conversation_id}, {"_id": 0}).sort("created_at", 1).to_list(200)
     return {"conversation": conversation, "messages": messages}
 
@@ -1106,25 +1226,84 @@ async def add_conversation_message(
     request: Request,
 ) -> ConversationMessage:
     user_doc = await get_current_user_doc(request)
-    await get_accessible_conversation(conversation_id, user_doc)
+    conversation = await get_accessible_conversation(conversation_id, user_doc)
+    attachments = sanitize_attachments(payload.attachments)
+    if not payload.content.strip() and not attachments:
+        raise HTTPException(status_code=400, detail="Message content or attachments are required.")
+
+    now = utc_now_iso()
     message = ConversationMessage(
         conversation_id=conversation_id,
         sender_user_id=user_doc["user_id"],
         sender_role=user_doc["role"],
-        content=payload.content,
+        content=payload.content.strip(),
+        attachments=[MessageAttachment(**attachment) for attachment in attachments],
     )
     await db.messages.insert_one(message.model_dump())
+
+    unread_updates = {
+        "updated_at": now,
+        "last_message_at": message.created_at,
+        "last_message_preview": payload.content[:120] or f"Sent {len(attachments)} attachment(s)",
+        "has_attachments": conversation.get("has_attachments", False) or bool(attachments),
+    }
+    if user_doc["role"] == "homeowner":
+        unread_updates["homeowner_last_read_at"] = now
+        unread_updates["unread_homeowner_count"] = 0
+        unread_updates["unread_contractor_count"] = conversation.get("unread_contractor_count", 0) + 1
+    else:
+        unread_updates["contractor_last_read_at"] = now
+        unread_updates["unread_contractor_count"] = 0
+        unread_updates["unread_homeowner_count"] = conversation.get("unread_homeowner_count", 0) + 1
+
+    await db.conversations.update_one(
+        {"id": conversation_id},
+        {"$set": unread_updates},
+    )
+    return message
+
+
+@api_router.post("/conversations/{conversation_id}/follow-ups", response_model=FollowUpItem)
+async def add_conversation_follow_up(
+    conversation_id: str,
+    payload: FollowUpCreateRequest,
+    request: Request,
+) -> FollowUpItem:
+    user_doc = await get_current_user_doc(request)
+    await get_accessible_conversation(conversation_id, user_doc)
+    follow_up = FollowUpItem(**payload.model_dump())
     await db.conversations.update_one(
         {"id": conversation_id},
         {
-            "$set": {
-                "updated_at": utc_now_iso(),
-                "last_message_at": message.created_at,
-                "last_message_preview": payload.content[:120],
-            }
+            "$push": {"follow_ups": follow_up.model_dump()},
+            "$set": {"updated_at": utc_now_iso()},
         },
     )
-    return message
+    return follow_up
+
+
+@api_router.post("/conversations/{conversation_id}/follow-ups/{follow_up_id}/toggle")
+async def toggle_follow_up_status(
+    conversation_id: str,
+    follow_up_id: str,
+    request: Request,
+) -> Dict[str, Any]:
+    user_doc = await get_current_user_doc(request)
+    conversation = await get_accessible_conversation(conversation_id, user_doc)
+    updated_follow_ups: List[Dict[str, Any]] = []
+    found = False
+    for follow_up in conversation.get("follow_ups", []):
+        if follow_up["id"] == follow_up_id:
+            found = True
+            follow_up["status"] = "done" if follow_up.get("status") != "done" else "open"
+        updated_follow_ups.append(follow_up)
+    if not found:
+        raise HTTPException(status_code=404, detail="Follow-up not found.")
+    await db.conversations.update_one(
+        {"id": conversation_id},
+        {"$set": {"follow_ups": updated_follow_ups, "updated_at": utc_now_iso()}},
+    )
+    return {"status": "updated"}
 
 
 @api_router.get("/research/summary")

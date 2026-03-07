@@ -36,6 +36,10 @@ export const api = {
   startConversation: async (payload) => (await client.post("/conversations", payload)).data,
   sendMessage: async (conversationId, payload) =>
     (await client.post(`/conversations/${conversationId}/messages`, payload)).data,
+  addConversationFollowUp: async (conversationId, payload) =>
+    (await client.post(`/conversations/${conversationId}/follow-ups`, payload)).data,
+  toggleConversationFollowUp: async (conversationId, followUpId) =>
+    (await client.post(`/conversations/${conversationId}/follow-ups/${followUpId}/toggle`)).data,
   startCheckout: async (payload) =>
     (
       await client.post("/payments/checkout/session", {

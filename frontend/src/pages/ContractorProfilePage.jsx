@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CreditCard, Loader2, MessageSquareText } from "lucide-react";
+import { CreditCard, Loader2, MessageSquareText, ShieldCheck, Star } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,14 @@ const getDefaultForm = (user) => ({
   crew_size: 3,
   monthly_capacity: 12,
   financing_supported: false,
+  years_in_business: 5,
+  average_rating: 4.8,
+  review_count: 12,
+  insured_verified: true,
+  license_number: "",
+  company_story: "",
+  gallery_images: "",
+  review_highlights: "",
   certifications: "",
   value_props: "",
 });
@@ -52,6 +60,14 @@ export default function ContractorProfilePage() {
           crew_size: workspaceData.profile.crew_size,
           monthly_capacity: workspaceData.profile.monthly_capacity,
           financing_supported: workspaceData.profile.financing_supported,
+          years_in_business: workspaceData.profile.years_in_business ?? 0,
+          average_rating: workspaceData.profile.average_rating ?? 4.8,
+          review_count: workspaceData.profile.review_count ?? 0,
+          insured_verified: workspaceData.profile.insured_verified ?? false,
+          license_number: workspaceData.profile.license_number || "",
+          company_story: workspaceData.profile.company_story || "",
+          gallery_images: (workspaceData.profile.gallery_images || []).join(", "),
+          review_highlights: (workspaceData.profile.review_highlights || []).join(" | "),
           certifications: workspaceData.profile.certifications.join(", "),
           value_props: workspaceData.profile.value_props.join(", "),
         });
@@ -84,6 +100,14 @@ export default function ContractorProfilePage() {
         crew_size: Number(form.crew_size),
         monthly_capacity: Number(form.monthly_capacity),
         financing_supported: form.financing_supported,
+        years_in_business: Number(form.years_in_business),
+        average_rating: Number(form.average_rating),
+        review_count: Number(form.review_count),
+        insured_verified: form.insured_verified,
+        license_number: form.license_number,
+        company_story: form.company_story,
+        gallery_images: form.gallery_images.split(",").map((item) => item.trim()).filter(Boolean),
+        review_highlights: form.review_highlights.split("|").map((item) => item.trim()).filter(Boolean),
         certifications: form.certifications.split(",").map((item) => item.trim()).filter(Boolean),
         value_props: form.value_props.split(",").map((item) => item.trim()).filter(Boolean),
       });
@@ -153,6 +177,10 @@ export default function ContractorProfilePage() {
                   ["specialty", "Specialty"],
                   ["crew_size", "Crew size"],
                   ["monthly_capacity", "Monthly capacity"],
+                  ["years_in_business", "Years in business"],
+                  ["average_rating", "Average rating"],
+                  ["review_count", "Review count"],
+                  ["license_number", "License number"],
                 ].map(([key, label]) => (
                   <div key={key} className="space-y-2">
                     <label className="text-sm font-medium text-slate-700">{label}</label>
@@ -160,9 +188,18 @@ export default function ContractorProfilePage() {
                   </div>
                 ))}
               </div>
-              <Button variant={form.financing_supported ? "default" : "outline"} className="rounded-2xl" onClick={() => setForm((current) => ({ ...current, financing_supported: !current.financing_supported }))} data-testid="contractor-profile-financing-button">
-                Financing supported: {form.financing_supported ? "Yes" : "No"}
-              </Button>
+              <div className="grid gap-3 md:grid-cols-2">
+                <Button variant={form.financing_supported ? "default" : "outline"} className="rounded-2xl" onClick={() => setForm((current) => ({ ...current, financing_supported: !current.financing_supported }))} data-testid="contractor-profile-financing-button">
+                  Financing supported: {form.financing_supported ? "Yes" : "No"}
+                </Button>
+                <Button variant={form.insured_verified ? "default" : "outline"} className="rounded-2xl" onClick={() => setForm((current) => ({ ...current, insured_verified: !current.insured_verified }))} data-testid="contractor-profile-insured-button">
+                  Insurance verified: {form.insured_verified ? "Yes" : "No"}
+                </Button>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-slate-700">Company story</label>
+                <Textarea rows={5} value={form.company_story} onChange={(event) => setForm((current) => ({ ...current, company_story: event.target.value }))} className="rounded-3xl" data-testid="contractor-profile-company-story-textarea" />
+              </div>
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-700">Certifications</label>
@@ -171,6 +208,16 @@ export default function ContractorProfilePage() {
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-700">Value props</label>
                   <Textarea rows={5} value={form.value_props} onChange={(event) => setForm((current) => ({ ...current, value_props: event.target.value }))} className="rounded-3xl" data-testid="contractor-profile-value-props-textarea" />
+                </div>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-700">Gallery image URLs (comma separated)</label>
+                  <Textarea rows={5} value={form.gallery_images} onChange={(event) => setForm((current) => ({ ...current, gallery_images: event.target.value }))} className="rounded-3xl" data-testid="contractor-profile-gallery-textarea" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-700">Review highlights (separate with | )</label>
+                  <Textarea rows={5} value={form.review_highlights} onChange={(event) => setForm((current) => ({ ...current, review_highlights: event.target.value }))} className="rounded-3xl" data-testid="contractor-profile-reviews-textarea" />
                 </div>
               </div>
               <Button className="rounded-full bg-orange-600 px-6 hover:bg-orange-700" onClick={saveProfile} disabled={saving} data-testid="contractor-profile-save-button">
@@ -195,6 +242,40 @@ export default function ContractorProfilePage() {
                     <p className="mt-2 text-2xl font-semibold text-slate-900" data-testid="contractor-current-conversation-count">{workspace?.conversations?.length || 0}</p>
                   </div>
                 </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5" data-testid="contractor-trust-rating-card">
+                    <div className="flex items-center gap-2 text-amber-600"><Star className="h-4 w-4" /><span className="text-sm font-medium text-slate-900">{profile?.average_rating?.toFixed?.(1) || Number(form.average_rating).toFixed(1)} average rating</span></div>
+                    <p className="mt-2 text-sm text-slate-600">{profile?.review_count ?? form.review_count} reviews</p>
+                  </div>
+                  <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5" data-testid="contractor-trust-insurance-card">
+                    <div className="flex items-center gap-2 text-emerald-600"><ShieldCheck className="h-4 w-4" /><span className="text-sm font-medium text-slate-900">{profile?.insured_verified ? "Insurance verified" : "Insurance status pending"}</span></div>
+                    <p className="mt-2 text-sm text-slate-600">License: {profile?.license_number || form.license_number || "Add license number"}</p>
+                  </div>
+                </div>
+                {profile?.review_highlights?.length ? (
+                  <div className="space-y-3">
+                    {profile.review_highlights.map((highlight, index) => (
+                      <div key={`${highlight}-${index}`} className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700" data-testid={`contractor-review-highlight-${index}`}>
+                        “{highlight}”
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                {profile?.gallery_images?.length ? (
+                  <div className="grid grid-cols-3 gap-3" data-testid="contractor-gallery-preview-grid">
+                    {profile.gallery_images.slice(0, 3).map((image, index) => (
+                      <img key={`${image}-${index}`} src={image} alt={`Project ${index + 1}`} className="aspect-[4/3] w-full rounded-2xl object-cover object-center" />
+                    ))}
+                  </div>
+                ) : null}
+                {workspace?.latest_payment ? (
+                  <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5 text-sm leading-6 text-slate-700" data-testid="contractor-latest-payment-card">
+                    <p className="font-semibold text-slate-900">Latest payment snapshot</p>
+                    <p className="mt-2">Package: {workspace.latest_payment.package_id}</p>
+                    <p>Status: {workspace.latest_payment.payment_status}</p>
+                    <p>Amount: ${workspace.latest_payment.amount}</p>
+                  </div>
+                ) : null}
               </CardContent>
             </Card>
 

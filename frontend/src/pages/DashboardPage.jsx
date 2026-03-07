@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, CreditCard, MessageSquareText, Ruler, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, CreditCard, Loader2, MessageSquareText, Ruler, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,6 +14,7 @@ export default function DashboardPage() {
   const [overview, setOverview] = useState(null);
   const [workspace, setWorkspace] = useState(null);
   const [pricing, setPricing] = useState(null);
+  const [paymentState, setPaymentState] = useState(null);
 
   const refreshData = useCallback(async () => {
     try {
@@ -39,13 +40,18 @@ export default function DashboardPage() {
     if (!sessionId) return;
     const poll = async () => {
       try {
+        setPaymentState({ status: "processing", message: "Checking your payment return and syncing your workspace..." });
         const status = await api.getCheckoutStatus(sessionId);
         if (status.payment_status === "paid") {
           toast.success("Payment confirmed. Your workspace is updated.");
+          setPaymentState({ status: "paid", message: "Payment confirmed. Your access and next steps are now updated below." });
           refreshData();
+        } else {
+          setPaymentState({ status: "pending", message: "Your payment is still processing. Refresh again in a moment if needed." });
         }
       } catch (error) {
         console.error(error);
+        setPaymentState({ status: "error", message: "We could not verify the payment return right now." });
       }
     };
     poll();
@@ -87,6 +93,18 @@ export default function DashboardPage() {
       <section className="section-shell">
         <div className="content-shell grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
           <div className="space-y-6">
+            {paymentState ? (
+              <Card className={`rounded-[2rem] shadow-sm ${paymentState.status === "paid" ? "border-green-200 bg-green-50" : paymentState.status === "processing" ? "border-blue-200 bg-blue-50" : paymentState.status === "pending" ? "border-orange-200 bg-orange-50" : "border-red-200 bg-red-50"}`}>
+                <CardContent className="flex items-start gap-3 p-6">
+                  {paymentState.status === "processing" ? <Loader2 className="mt-1 h-5 w-5 animate-spin text-blue-700" /> : <CheckCircle2 className={`mt-1 h-5 w-5 ${paymentState.status === "paid" ? "text-green-700" : paymentState.status === "pending" ? "text-orange-700" : "text-red-700"}`} />}
+                  <div>
+                    <p className="font-semibold text-slate-900" data-testid="dashboard-payment-banner-title">Payment return status</p>
+                    <p className="mt-1 text-sm leading-6 text-slate-700" data-testid="dashboard-payment-banner-message">{paymentState.message}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : null}
+
             <Card className="rounded-[2rem] border-slate-200 bg-slate-900 text-white shadow-[0_24px_70px_-36px_rgba(15,23,42,0.65)]">
               <CardContent className="space-y-5 p-6 md:p-8">
                 <p className="eyebrow text-slate-400">Role status</p>
@@ -138,6 +156,14 @@ export default function DashboardPage() {
                   <div className="grid gap-3">
                     {(user?.role === "contractor" ? ["Complete your contractor profile to improve match quality.", "Activate a contractor plan to appear as a paid participant.", "Reply quickly once homeowners open the thread."] : ["Update your homeowner profile before measuring.", "Use the roof canvas to create a transparent measurement.", "Pay the homeowner fee to unlock contractor messaging."]).map((item, index) => <div key={item} className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700" data-testid={`dashboard-next-step-${index}`}>{item}</div>)}
                   </div>
+                  {workspace?.latest_payment ? (
+                    <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700" data-testid="dashboard-latest-payment-card">
+                      <p className="font-semibold text-slate-900">Latest payment snapshot</p>
+                      <p className="mt-2">Package: {workspace.latest_payment.package_id}</p>
+                      <p>Status: {workspace.latest_payment.payment_status}</p>
+                      <p>Amount: ${workspace.latest_payment.amount}</p>
+                    </div>
+                  ) : null}
                 </CardContent>
               </Card>
             </div>

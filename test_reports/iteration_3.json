@@ -1,0 +1,59 @@
+{
+  "summary": "Executed backend + frontend regression on public preview URL covering homepage load, auth/protected routes, messages enhancements (attachments/follow-ups/unread), profile trust sections, dashboard payment return state, and mobile bottom navigation visibility/routing.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "/api/payments/checkout/status/{session_id}",
+        "issue": "Invalid/non-existent session_id returns 500 Internal Server Error instead of graceful 4xx response; Stripe CheckoutError is unhandled and pollutes logs.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Dashboard payment return polling",
+        "issue": "When URL contains invalid session_id, UI falls back to error banner but backend keeps returning 500; console shows repeated AxiosError during polling/navigation.",
+        "affected_selectors": [
+          "[data-testid=\"dashboard-payment-banner-title\"]",
+          "[data-testid=\"dashboard-payment-banner-message\"]"
+        ]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_marketplace_api.py",
+    "/app/backend/tests/test_auth_profile_conversation.py",
+    "/app/backend/tests/test_conversation_enhancements.py",
+    "/app/tests/ui_seed_setup.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Handle Stripe checkout status lookup errors in /api/payments/checkout/status/{session_id} with explicit HTTPException mapping (e.g., 404 for unknown session, 502 for provider errors) instead of raw 500.",
+    "Keep dashboard payment banner UX but avoid triggering repeated backend 500s for malformed/expired session ids.",
+    "Re-test payment return flow with real paid Stripe session and with invalid/expired session IDs after backend error handling fix."
+  ],
+  "critical_code_review_comments": [
+    "get_checkout_status directly awaits stripe_checkout.get_checkout_status(session_id) without try/except; provider exceptions bubble to ASGI and produce 500s.",
+    "Public unauthenticated profile create endpoints (/api/homeowners/profile, /api/contractors/profile) still coexist with authenticated /api/profile/* workspace routes; confirm this is an intentional security/business decision.",
+    "Frontend still has React hook dependency warnings in DashboardPage, MessagesPage, and AuthContext (observed from frontend supervisor logs); risk of stale closure/race behavior remains."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_conversation_enhancements.py",
+    "/app/tests/ui_seed_setup.py",
+    "/app/test_reports/pytest/pytest_results.xml",
+    "/app/test_reports/iteration_3.json"
+  ],
+  "success_rate": {
+    "backend": "94% (15/16 core checks passed; 1 known invalid-session payment-status error handling defect)",
+    "frontend": "92% (all requested core UI/integration flows passed except backend-driven invalid-session payment status handling)"
+  },
+  "seed_data_creation": "Created reusable seeded users and conversation for UI/integration validation via /app/tests/ui_seed_setup.py (ui_homeowner_test@example.com, ui_contractor_test@example.com).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend regression suite now includes /app/backend/tests/test_conversation_enhancements.py covering attachments (image/PDF), follow-up create/toggle, and unread/read reset behavior. Use /app/tests/ui_seed_setup.py to seed deterministic UI accounts/conversation before Playwright runs.",
+  "rca of the issue": "Repro: open /dashboard?session_id=invalid_test_session (or call GET /api/payments/checkout/status/invalid_test_session). Backend throws emergentintegrations CheckoutError from Stripe resource_missing and returns 500. Root cause is missing exception handling/mapping in get_checkout_status endpoint. Mitigation: catch provider exceptions and return controlled HTTPException with non-500 status + user-safe detail."
+}

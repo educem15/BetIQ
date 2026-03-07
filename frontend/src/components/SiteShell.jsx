@@ -1,5 +1,5 @@
-import { Link, NavLink, Outlet } from "react-router-dom";
-import { BriefcaseBusiness, Home, LayoutDashboard, LogOut, MessageSquareText, ShieldCheck } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { BriefcaseBusiness, Home, LayoutDashboard, LogOut, MessageSquareText, ReceiptText, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -10,11 +10,29 @@ const publicNavItems = [
 
 export const SiteShell = () => {
   const { user, signOut } = useAuth();
+  const location = useLocation();
 
   const workspaceItems = user
     ? [
         { to: "/dashboard", label: "Workspace", icon: LayoutDashboard },
         { to: "/messages", label: "Messages", icon: MessageSquareText },
+        {
+          to: user.role === "contractor" ? "/contractor/profile" : "/homeowner/profile",
+          label: "Profile",
+          icon: user.role === "contractor" ? BriefcaseBusiness : Home,
+        },
+      ]
+    : [];
+
+  const mobileNavItems = user
+    ? [
+        { to: "/dashboard", label: "Home", icon: LayoutDashboard },
+        { to: "/messages", label: "Messages", icon: MessageSquareText },
+        {
+          to: user.role === "contractor" ? "/pricing?role=contractor" : "/measure",
+          label: user.role === "contractor" ? "Plans" : "Quote",
+          icon: user.role === "contractor" ? ReceiptText : Home,
+        },
         {
           to: user.role === "contractor" ? "/contractor/profile" : "/homeowner/profile",
           label: "Profile",
@@ -94,11 +112,11 @@ export const SiteShell = () => {
         </div>
       </header>
 
-      <main>
+      <main className={user ? "pb-24 lg:pb-0" : ""}>
         <Outlet />
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
+      <footer className={`border-t border-slate-200 bg-white ${user ? "pb-24 lg:pb-0" : ""}`}>
         <div className="content-shell flex flex-col gap-5 py-10 text-sm text-slate-600 md:flex-row md:items-center md:justify-between">
           <div className="max-w-lg" data-testid="footer-brand-summary">
             <p className="font-semibold text-slate-900">RoofPro Marketplace</p>
@@ -119,6 +137,27 @@ export const SiteShell = () => {
           </div>
         </div>
       </footer>
+
+      {user ? (
+        <nav className="fixed inset-x-3 bottom-3 z-50 rounded-[1.75rem] border border-slate-200 bg-white/95 p-2 shadow-[0_20px_60px_-24px_rgba(15,23,42,0.5)] backdrop-blur-xl lg:hidden" data-testid="mobile-bottom-navigation">
+          <div className="grid grid-cols-4 gap-2">
+            {mobileNavItems.map(({ to, label, icon: Icon }) => {
+              const isActive = location.pathname === to || (to.includes("?") && location.pathname === to.split("?")[0]);
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-3 text-[11px] font-medium transition-colors ${isActive ? "bg-slate-900 text-white" : "text-slate-500"}`}
+                  data-testid={`mobile-nav-link-${label.toLowerCase()}`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      ) : null}
     </div>
   );
 };

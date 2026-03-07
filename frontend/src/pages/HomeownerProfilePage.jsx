@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, MessageSquareText, Ruler } from "lucide-react";
+import { CheckCircle2, Loader2, MessageSquareText, Ruler, ShieldCheck, Star } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -53,6 +53,7 @@ export default function HomeownerProfilePage() {
   }, []);
 
   const latestQuote = useMemo(() => workspace?.quotes?.[0] || null, [workspace]);
+  const latestPayment = useMemo(() => workspace?.latest_payment || null, [workspace]);
 
   const saveProfile = async () => {
     setSaving(true);
@@ -154,6 +155,37 @@ export default function HomeownerProfilePage() {
 
           <div className="space-y-6">
             <Card className="rounded-[2rem] border-slate-200 bg-white shadow-sm">
+              <CardContent className="space-y-4 p-6 md:p-8">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="eyebrow">Payment return state</p>
+                    <h2 className="text-3xl font-semibold text-slate-900">Unlock status</h2>
+                  </div>
+                  <Badge className={`rounded-full ${latestQuote?.payment_status === "paid" ? "bg-green-100 text-green-700" : "bg-orange-100 text-orange-700"}`} data-testid="homeowner-payment-status-badge">
+                    {latestQuote?.payment_status || "No payment yet"}
+                  </Badge>
+                </div>
+                <div className={`rounded-3xl border p-5 text-sm leading-7 ${latestQuote?.payment_status === "paid" ? "border-green-200 bg-green-50 text-slate-700" : "border-orange-200 bg-orange-50 text-slate-700"}`} data-testid="homeowner-payment-state-card">
+                  {latestQuote?.payment_status === "paid"
+                    ? "Your homeowner unlock is confirmed. You can start messaging matched contractors and keep the conversation moving."
+                    : "Your quote has not been unlocked yet. Complete payment in the roof quote flow before opening contractor conversations."}
+                </div>
+                {latestPayment ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4" data-testid="homeowner-payment-package-card">
+                      <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Latest package</p>
+                      <p className="mt-2 text-lg font-semibold text-slate-900">{latestPayment.package_id}</p>
+                    </div>
+                    <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4" data-testid="homeowner-payment-amount-card">
+                      <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Amount</p>
+                      <p className="mt-2 text-lg font-semibold text-slate-900">${latestPayment.amount}</p>
+                    </div>
+                  </div>
+                ) : null}
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-[2rem] border-slate-200 bg-white shadow-sm">
               <CardContent className="space-y-5 p-6 md:p-8">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -179,6 +211,41 @@ export default function HomeownerProfilePage() {
                           <p>Match score: {match.match_score}</p>
                           <p>Messaging ready: {match.message_ready ? "Yes" : "Pending contractor account"}</p>
                         </div>
+                        <div className="mt-4 grid gap-3 md:grid-cols-2">
+                          <div className="rounded-2xl border border-white/70 bg-white/70 p-3 text-sm text-slate-700">
+                            <div className="flex items-center gap-2">
+                              <Star className="h-4 w-4 text-amber-500" />
+                              <span className="font-medium">{match.average_rating.toFixed(1)} rating</span>
+                            </div>
+                            <p className="mt-1 text-slate-500">{match.review_count} homeowner reviews</p>
+                          </div>
+                          <div className="rounded-2xl border border-white/70 bg-white/70 p-3 text-sm text-slate-700">
+                            <div className="flex items-center gap-2">
+                              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                              <span className="font-medium">{match.insured_verified ? "Insurance verified" : "Insurance pending review"}</span>
+                            </div>
+                            <p className="mt-1 text-slate-500">Trust profile data helps homeowners choose faster.</p>
+                          </div>
+                        </div>
+                        {match.gallery_preview?.length ? (
+                          <div className="mt-4 grid grid-cols-3 gap-2" data-testid={`homeowner-match-gallery-${index}`}>
+                            {match.gallery_preview.map((image, imageIndex) => (
+                              <img key={`${image}-${imageIndex}`} src={image} alt={`${match.contractor_name} project ${imageIndex + 1}`} className="aspect-[4/3] w-full rounded-2xl object-cover object-center" />
+                            ))}
+                          </div>
+                        ) : null}
+                        {match.review_highlights?.length ? (
+                          <div className="mt-4 space-y-2">
+                            {match.review_highlights.map((highlight, highlightIndex) => (
+                              <div key={`${highlight}-${highlightIndex}`} className="rounded-2xl border border-white/70 bg-white/70 p-3 text-sm text-slate-700" data-testid={`homeowner-match-review-${index}-${highlightIndex}`}>
+                                <div className="flex items-center gap-2 font-medium text-slate-900">
+                                  <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Verified review highlight
+                                </div>
+                                <p className="mt-2">{highlight}</p>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
                     ))}
                   </div>
@@ -199,6 +266,11 @@ export default function HomeownerProfilePage() {
                 {latestQuote?.payment_status !== "paid" ? (
                   <div className="rounded-3xl border border-orange-200 bg-orange-50 p-5 text-sm leading-7 text-slate-700" data-testid="homeowner-messaging-locked-card">
                     Pay the homeowner match fee in the measurement flow before messaging matched contractors.
+                    <div className="mt-4">
+                      <Button className="rounded-full bg-orange-600 hover:bg-orange-700" onClick={() => navigate("/measure")} data-testid="homeowner-complete-payment-button">
+                        Return to quote unlock
+                      </Button>
+                    </div>
                   </div>
                 ) : (
                   <>
