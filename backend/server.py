@@ -1565,7 +1565,14 @@ async def create_checkout_session(payload: CheckoutInitRequest, request: Request
 @api_router.get("/payments/checkout/status/{session_id}")
 async def get_checkout_status(session_id: str, request: Request) -> Dict[str, Any]:
     stripe_checkout = await get_stripe_checkout(request)
-    checkout_status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
+    try:
+        checkout_status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
+    except Exception as exc:
+        error_message = str(exc).lower()
+        if "resource_missing" in error_message or "no such checkout.session" in error_message:
+            raise HTTPException(status_code=404, detail="Checkout session not found.") from exc
+        logger.exception("Stripe checkout status lookup failed for session %s", session_id)
+        raise HTTPException(status_code=502, detail="Unable to retrieve checkout status right now.") from exc
     now = utc_now_iso()
     await db.payment_transactions.update_one(
         {"session_id": session_id},
