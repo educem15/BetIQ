@@ -28,18 +28,21 @@ export const AuthProvider = ({ children }) => {
 
   const signUp = async (payload) => {
     const registeredUser = await api.register(payload);
+    localStorage.setItem("roofpro_last_role", registeredUser.role);
     setUser(registeredUser);
     return registeredUser;
   };
 
   const signIn = async (payload) => {
     const loggedInUser = await api.login(payload);
+    localStorage.setItem("roofpro_last_role", loggedInUser.role);
     setUser(loggedInUser);
     return loggedInUser;
   };
 
   const signOut = async () => {
     await api.logout();
+    localStorage.removeItem("roofpro_last_role");
     setUser(null);
   };
 
@@ -54,6 +57,7 @@ export const AuthProvider = ({ children }) => {
     const role = localStorage.getItem("roofpro_pending_role") || "homeowner";
     const authedUser = await api.exchangeOAuthSession({ session_id: sessionId, role });
     localStorage.removeItem("roofpro_pending_role");
+    localStorage.setItem("roofpro_last_role", authedUser.role);
     setUser(authedUser);
     return authedUser;
   };

@@ -5,6 +5,7 @@ import { SiteShell } from "@/components/SiteShell";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AuthCallback } from "@/components/AuthCallback";
+import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import HomePage from "@/pages/HomePage";
 import PricingPage from "@/pages/PricingPage";
 import AuthPage from "@/pages/AuthPage";
@@ -13,6 +14,11 @@ import DashboardPage from "@/pages/DashboardPage";
 import HomeownerProfilePage from "@/pages/HomeownerProfilePage";
 import ContractorProfilePage from "@/pages/ContractorProfilePage";
 import MessagesPage from "@/pages/MessagesPage";
+import AdminSetupPage from "@/pages/AdminSetupPage";
+import AdminDashboardPage from "@/pages/AdminDashboardPage";
+import InviteAcceptPage from "@/pages/InviteAcceptPage";
+import ApiEmbedPage from "@/pages/ApiEmbedPage";
+import EmbedWidgetPage from "@/pages/EmbedWidgetPage";
 
 function AppRoutes() {
   const location = useLocation();
@@ -23,10 +29,13 @@ function AppRoutes() {
 
   return (
     <Routes>
+      <Route path="/widget/:apiKey" element={<EmbedWidgetPage />} />
       <Route element={<SiteShell />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/auth" element={<AuthPage />} />
+        <Route path="/invite/:token" element={<InviteAcceptPage />} />
+        <Route path="/admin/setup" element={<AdminSetupPage />} />
         <Route
           path="/dashboard"
           element={
@@ -67,6 +76,22 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/developer/api"
+          element={
+            <ProtectedRoute allowedRoles={["contractor"]}>
+              <ApiEmbedPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminDashboardPage />
+            </ProtectedRoute>
+          }
+        />
       </Route>
     </Routes>
   );
@@ -77,6 +102,7 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <div className="min-h-screen bg-background text-foreground">
+          <AnalyticsTracker />
           <AppRoutes />
           <Toaster richColors position="top-right" />
         </div>

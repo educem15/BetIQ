@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { BriefcaseBusiness, Home, LayoutDashboard, LogOut, MessageSquareText, ReceiptText, ShieldCheck } from "lucide-react";
+import { BriefcaseBusiness, Code2, Home, LayoutDashboard, LogOut, MessageSquareText, ReceiptText, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -16,8 +16,10 @@ export const SiteShell = () => {
     ? [
         { to: "/dashboard", label: "Workspace", icon: LayoutDashboard },
         { to: "/messages", label: "Messages", icon: MessageSquareText },
+        ...(user.role === "contractor" ? [{ to: "/developer/api", label: "APIs", icon: Code2 }] : []),
+        ...(user.role === "admin" ? [{ to: "/admin", label: "Admin", icon: ShieldCheck }] : []),
         {
-          to: user.role === "contractor" ? "/contractor/profile" : "/homeowner/profile",
+          to: user.role === "contractor" ? "/contractor/profile" : user.role === "admin" ? "/admin" : "/homeowner/profile",
           label: "Profile",
           icon: user.role === "contractor" ? BriefcaseBusiness : Home,
         },
@@ -29,14 +31,14 @@ export const SiteShell = () => {
         { to: "/dashboard", label: "Home", icon: LayoutDashboard },
         { to: "/messages", label: "Messages", icon: MessageSquareText },
         {
-          to: user.role === "contractor" ? "/pricing?role=contractor" : "/measure",
-          label: user.role === "contractor" ? "Plans" : "Quote",
-          icon: user.role === "contractor" ? ReceiptText : Home,
+          to: user.role === "contractor" ? "/developer/api" : user.role === "admin" ? "/admin" : "/measure",
+          label: user.role === "contractor" ? "APIs" : user.role === "admin" ? "Admin" : "Quote",
+          icon: user.role === "contractor" ? Code2 : user.role === "admin" ? ShieldCheck : Home,
         },
         {
-          to: user.role === "contractor" ? "/contractor/profile" : "/homeowner/profile",
-          label: "Profile",
-          icon: user.role === "contractor" ? BriefcaseBusiness : Home,
+          to: user.role === "contractor" ? "/pricing?role=contractor" : user.role === "admin" ? "/pricing" : "/homeowner/profile",
+          label: user.role === "admin" ? "Pricing" : "Profile",
+          icon: user.role === "contractor" ? ReceiptText : Home,
         },
       ]
     : [];
@@ -92,7 +94,7 @@ export const SiteShell = () => {
                   {user.name} · {user.role}
                 </div>
                 <Button asChild className="rounded-full bg-slate-900 px-5 hover:bg-slate-800" data-testid="header-workspace-button">
-                  <Link to={user.role === "contractor" ? "/contractor/profile" : "/homeowner/profile"}>My workspace</Link>
+                  <Link to={user.role === "contractor" ? "/contractor/profile" : user.role === "admin" ? "/admin" : "/homeowner/profile"}>My workspace</Link>
                 </Button>
                 <Button variant="outline" className="rounded-full" onClick={signOut} data-testid="header-logout-button">
                   <LogOut className="mr-2 h-4 w-4" /> Log out

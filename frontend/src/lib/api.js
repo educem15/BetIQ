@@ -19,6 +19,9 @@ export const api = {
   logout: async () => (await client.post("/auth/logout")).data,
   authMe: async () => (await client.get("/auth/me")).data,
   exchangeOAuthSession: async (payload) => (await client.post("/auth/oauth/session", payload)).data,
+  getAdminBootstrapStatus: async () => (await client.get("/admin/bootstrap-status")).data,
+  bootstrapAdmin: async (payload) => (await client.post("/admin/bootstrap", payload)).data,
+  createAnalyticsEvent: async (payload) => (await client.post("/analytics/events", payload)).data,
   createHomeownerProfile: async (payload) => (await client.post("/homeowners/profile", payload)).data,
   getHomeownerProfile: async (id) => (await client.get(`/homeowners/${id}`)).data,
   getHomeownerWorkspace: async () => (await client.get("/profile/homeowner")).data,
@@ -31,6 +34,9 @@ export const api = {
   getContractorProfile: async (id) => (await client.get(`/contractors/${id}`)).data,
   getContractorWorkspace: async () => (await client.get("/profile/contractor")).data,
   saveContractorWorkspace: async (payload) => (await client.put("/profile/contractor", payload)).data,
+  listContractorApiKeys: async () => (await client.get("/contractor/api-keys")).data,
+  createContractorApiKey: async () => (await client.post("/contractor/api-keys")).data,
+  getEmbedWidget: async (apiKey) => (await client.get(`/embed/widget/${apiKey}`)).data,
   listConversations: async () => (await client.get("/conversations")).data,
   getConversation: async (id) => (await client.get(`/conversations/${id}`)).data,
   startConversation: async (payload) => (await client.post("/conversations", payload)).data,
@@ -40,6 +46,11 @@ export const api = {
     (await client.post(`/conversations/${conversationId}/follow-ups`, payload)).data,
   toggleConversationFollowUp: async (conversationId, followUpId) =>
     (await client.post(`/conversations/${conversationId}/follow-ups/${followUpId}/toggle`)).data,
+  getAdminOverview: async () => (await client.get("/admin/overview")).data,
+  listAdminInvites: async () => (await client.get("/admin/invites")).data,
+  createAdminInvite: async (payload) => (await client.post("/admin/invites", payload)).data,
+  getInviteDetails: async (token) => (await client.get(`/invites/${token}`)).data,
+  acceptInvite: async (payload) => (await client.post("/invites/accept", payload)).data,
   startCheckout: async (payload) =>
     (
       await client.post("/payments/checkout/session", {

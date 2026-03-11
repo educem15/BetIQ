@@ -55,72 +55,111 @@ ROOFLE_BENCHMARK = {
 
 CONTRACTOR_PLANS = [
     {
-        "id": "contractor_monthly_core",
-        "label": "Contractor Core Monthly",
+        "id": "contractor_entry",
+        "label": "Entry",
         "audience": "contractor",
-        "price": 245.0,
+        "price": 79.0,
         "currency": "usd",
         "billing_cycle": "monthly",
-        "setup_fee": 1400.0,
+        "setup_fee": 0.0,
         "duration_days": 30,
-        "highlight": "30% less than Roofle's monthly subscription and setup",
+        "quote_limit": 15,
+        "overage_per_quote": 2.0,
+        "highlight": "For owner-operators who want a cheap starting point without setup fees.",
         "features": [
-            "Qualified homeowner matches",
-            "Manual-correction measurement workflow",
-            "Lead inbox, profile, and market coverage controls",
-            "US + Canada marketplace visibility",
+            "Up to 15 premium quote unlocks per month",
+            "Mobile app-style workspace, homeowner messaging, and profile tools",
+            "Basic white-label lead capture and quote embed",
+            "Overages only when you exceed the monthly cap",
         ],
     },
     {
-        "id": "contractor_annual_scale",
-        "label": "Contractor Scale Annual",
+        "id": "contractor_growth",
+        "label": "Growth",
         "audience": "contractor",
-        "price": 3850.0,
+        "price": 179.0,
         "currency": "usd",
-        "billing_cycle": "annual",
+        "billing_cycle": "monthly",
         "setup_fee": 0.0,
-        "duration_days": 365,
-        "highlight": "30% below Roofle annual benchmark with onboarding included",
+        "duration_days": 30,
+        "quote_limit": 80,
+        "overage_per_quote": 1.0,
+        "highlight": "Best fit for small-to-mid-sized roofing companies quoting at real volume.",
         "features": [
-            "Annual savings and featured placement boosts",
-            "Unlimited team seats in this MVP",
-            "Regional analytics and lead quality scoring",
-            "Priority support queue for matched leads",
+            "Up to 80 premium quote unlocks per month",
+            "Good-Better-Best proposals, analytics, and mobile messaging",
+            "Light white-label, branded pricing, and financing-ready workflow",
+            "Designed to stay competitive with Roofr/RoofSnap at 20-40 roofs per month",
+        ],
+    },
+    {
+        "id": "contractor_scale",
+        "label": "Scale",
+        "audience": "contractor",
+        "price": 329.0,
+        "currency": "usd",
+        "billing_cycle": "monthly",
+        "setup_fee": 0.0,
+        "duration_days": 30,
+        "quote_limit": 9999,
+        "overage_per_quote": 0.0,
+        "highlight": "All-in scale tier that stays below Roofle while adding more flexibility for growing teams.",
+        "features": [
+            "Unlimited premium quote unlocks",
+            "Full white-label experience, API-ready structure, and priority support",
+            "5 team seats included with mobile-first collaboration",
+            "Future lender marketplace and financing revenue-share ready",
         ],
     },
 ]
 
 HOMEOWNER_PACKAGES = [
     {
-        "id": "homeowner_standard_match",
-        "label": "Standard Match",
+        "id": "homeowner_basic_free",
+        "label": "Basic Instant Quote",
         "audience": "homeowner",
-        "price": 19.0,
+        "price": 0.0,
         "currency": "usd",
         "billing_cycle": "one_time",
         "duration_days": 1,
-        "highlight": "Low-friction fee to unlock up to 3 contractor matches",
+        "highlight": "Free entry point with instant estimate range, project save, and visual roof preview.",
         "features": [
-            "Roof measurement summary",
-            "Up to 3 matched contractors",
-            "Financing-preference capture",
-            "Timeline and urgency tagging",
+            "Instant roof estimate range",
+            "Saved project with material and color preview",
+            "Project profile and estimate summary",
+            "Upgrade later to unlock contractor messaging",
         ],
     },
     {
-        "id": "homeowner_priority_match",
-        "label": "Priority Match",
+        "id": "homeowner_premium_unlock",
+        "label": "Premium Match Unlock",
         "audience": "homeowner",
-        "price": 39.0,
+        "price": 12.0,
         "currency": "usd",
         "billing_cycle": "one_time",
         "duration_days": 1,
-        "highlight": "Faster routing and emergency-priority queue",
+        "highlight": "Recommended upgrade for matched contractors, secure messaging, and financing-ready experience.",
         "features": [
-            "Everything in Standard Match",
-            "Priority contractor routing",
-            "Storm / leak urgency signal",
-            "Concierge-ready intake notes",
+            "Matched contractors with trust cards and secure messaging",
+            "2.5D / lightweight 3D material visualization",
+            "Financing-preference capture and shareable quote summary",
+            "Priority visibility in contractor inbox",
+        ],
+    },
+    {
+        "id": "homeowner_priority_concierge",
+        "label": "Priority Concierge",
+        "audience": "homeowner",
+        "price": 29.0,
+        "currency": "usd",
+        "billing_cycle": "one_time",
+        "duration_days": 1,
+        "highlight": "For urgent, insurance, or premium projects that need faster follow-up and more guided decision support.",
+        "features": [
+            "Everything in Premium Match Unlock",
+            "Priority routing for urgent projects",
+            "Concierge-ready homeowner intake and upgrade coaching",
+            "Future lender marketplace revenue-share ready",
         ],
     },
 ]
@@ -150,10 +189,67 @@ RESEARCH_SUMMARY = {
     ],
     "business_model_takeaways": [
         "Roofle monetizes contractors with subscription pricing and setup fees.",
-        "The strongest profitability upgrade is a hybrid model: contractor subscriptions + homeowner request fee + priority routing upsells.",
+        "The strongest profitability upgrade is a hybrid model: free homeowner entry + premium unlock fee + contractor subscriptions sized by volume.",
         "Better homeowner intake data improves match quality, which improves contractor retention and lifetime value.",
     ],
-    "recommended_positioning": "A premium-but-clear roofing marketplace that measures better, matches better, and charges less than Roofle.",
+    "recommended_positioning": "A premium-but-clear roofing marketplace that measures better, matches better, and charges like a smarter hybrid instead of a heavy flat-fee clone.",
+}
+
+COMPETITOR_COMPARISON = [
+    {
+        "tool": "Roofle",
+        "pricing_model": "$350/mo or $5.5k/yr + $2k setup",
+        "positioning": "All-in white-label e-commerce quoting for roofing companies",
+    },
+    {
+        "tool": "Roofr",
+        "pricing_model": "$99-$169/mo + $13-$19/report",
+        "positioning": "Lower entry cost, but per-report pricing scales quickly with volume",
+    },
+    {
+        "tool": "RoofSnap",
+        "pricing_model": "$13/report or ~$52-$152/user/mo",
+        "positioning": "Measurement-first and field-rep friendly",
+    },
+    {
+        "tool": "RoofPro Entry",
+        "pricing_model": "$79/mo, up to 15 premium quote unlocks",
+        "positioning": "Start cheap without setup fees or per-seat pressure",
+    },
+    {
+        "tool": "RoofPro Growth",
+        "pricing_model": "$179/mo, up to 80 premium quote unlocks",
+        "positioning": "Best effective value for small-to-mid-sized roofing companies",
+    },
+    {
+        "tool": "RoofPro Scale",
+        "pricing_model": "$329/mo, unlimited premium quote unlocks",
+        "positioning": "Below Roofle list pricing while keeping more flexibility and mobile-first UX",
+    },
+]
+
+FEATURE_READINESS = {
+    "ready_now": [
+        "Address-based roof measurement with manual correction",
+        "Role-separated pricing and hybrid monetization",
+        "Detailed homeowner and contractor profiles",
+        "Homeowner-first messaging, payment gating, and mobile bottom navigation",
+        "Contractor trust layer with gallery, reviews, insurance, and license fields",
+        "Lightweight 3D-ready visual homeowner experience",
+    ],
+    "next_up": [
+        "Real push notifications and reminders",
+        "Production-grade attachment storage and camera-first uploads",
+        "Native app onboarding and install prompts",
+        "Financing marketplace integrations and lender referral tracking",
+        "Deeper analytics for quote volume, conversion, and profitability",
+    ],
+    "pricing_strategy": [
+        "Use free homeowner entry to reduce friction and create a larger top-of-funnel.",
+        "Monetize homeowner intent with premium unlock and concierge upgrades.",
+        "Keep contractor pricing near Roofr/RoofSnap effective monthly cost at common quote volumes.",
+        "Reserve unlimited scale value for teams that need full white-label and deeper support.",
+    ],
 }
 
 
@@ -283,6 +379,23 @@ def ensure_role(user_doc: Dict[str, Any], expected_role: str) -> None:
         raise HTTPException(status_code=403, detail="You do not have access to this area.")
 
 
+def ensure_admin_access(user_doc: Dict[str, Any]) -> None:
+    if user_doc.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required.")
+    if user_doc.get("access_level") not in {"super_admin", "staff_admin"}:
+        raise HTTPException(status_code=403, detail="Admin access level is insufficient.")
+
+
+def ensure_paid_monthly_contractor(user_doc: Dict[str, Any], contractor_profile: Optional[Dict[str, Any]]) -> None:
+    ensure_role(user_doc, "contractor")
+    if not contractor_profile:
+        raise HTTPException(status_code=400, detail="Complete your contractor profile first.")
+    if contractor_profile.get("plan_status") != "active":
+        raise HTTPException(status_code=403, detail="An active monthly contractor plan is required.")
+    if contractor_profile.get("subscription_plan") not in {"contractor_entry", "contractor_growth", "contractor_scale"}:
+        raise HTTPException(status_code=403, detail="This API embed is available for monthly contractor plans only.")
+
+
 async def get_accessible_conversation(conversation_id: str, user_doc: Dict[str, Any]) -> Dict[str, Any]:
     conversation = await db.conversations.find_one({"id": conversation_id}, {"_id": 0})
     if not conversation:
@@ -317,6 +430,28 @@ def sanitize_attachments(attachments: List["MessageAttachmentInput"]) -> List[Di
     return sanitized
 
 
+def line_segments_intersect(a1: tuple[float, float], a2: tuple[float, float], b1: tuple[float, float], b2: tuple[float, float]) -> bool:
+    def ccw(p1: tuple[float, float], p2: tuple[float, float], p3: tuple[float, float]) -> bool:
+        return (p3[1] - p1[1]) * (p2[0] - p1[0]) > (p2[1] - p1[1]) * (p3[0] - p1[0])
+
+    return ccw(a1, b1, b2) != ccw(a2, b1, b2) and ccw(a1, a2, b1) != ccw(a1, a2, b2)
+
+
+def polygon_self_intersects(projected: List[tuple[float, float]]) -> bool:
+    total_points = len(projected)
+    for index in range(total_points):
+        a1 = projected[index]
+        a2 = projected[(index + 1) % total_points]
+        for compare_index in range(index + 1, total_points):
+            if abs(index - compare_index) <= 1 or {index, compare_index} == {0, total_points - 1}:
+                continue
+            b1 = projected[compare_index]
+            b2 = projected[(compare_index + 1) % total_points]
+            if line_segments_intersect(a1, a2, b1, b2):
+                return True
+    return False
+
+
 async def get_latest_payment(entity_type: str, entity_id: Optional[str]) -> Optional[Dict[str, Any]]:
     if not entity_id:
         return None
@@ -348,7 +483,7 @@ async def mark_conversation_as_read(conversation_id: str, role: str) -> Dict[str
     return refreshed
 
 
-def polygon_metrics(points: List["RoofPoint"]) -> Dict[str, float]:
+def polygon_metrics(points: List["RoofPoint"]) -> Dict[str, Any]:
     if len(points) < 3:
         raise HTTPException(status_code=400, detail="At least 3 polygon points are required.")
 
@@ -360,19 +495,49 @@ def polygon_metrics(points: List["RoofPoint"]) -> Dict[str, float]:
         y = math.radians(point.lat) * earth_radius
         projected.append((x, y))
 
+    if polygon_self_intersects(projected):
+        raise HTTPException(status_code=400, detail="Roof outline intersects itself. Please redraw the polygon more carefully.")
+
     area_sq_m = 0.0
     perimeter_m = 0.0
+    warnings: List[str] = []
+    shortest_edge_m = None
     for index, current in enumerate(projected):
         next_point = projected[(index + 1) % len(projected)]
         area_sq_m += (current[0] * next_point[1]) - (next_point[0] * current[1])
-        perimeter_m += math.dist(current, next_point)
+        edge_length = math.dist(current, next_point)
+        perimeter_m += edge_length
+        shortest_edge_m = edge_length if shortest_edge_m is None else min(shortest_edge_m, edge_length)
 
     area_sq_m = abs(area_sq_m) / 2
+    area_sqft = area_sq_m * 10.7639
     confidence_score = min(98, 72 + (len(points) * 4))
+    complexity_band = "standard"
+
+    if area_sqft < 250:
+        warnings.append("The selected roof area is unusually small. Double-check the corners.")
+        confidence_score -= 12
+    if area_sqft > 15000:
+        warnings.append("The selected roof area is unusually large. Verify detached sections and lot boundaries.")
+        confidence_score -= 10
+    if shortest_edge_m is not None and shortest_edge_m < 1.5:
+        warnings.append("Some roof points are very close together. This can reduce measurement reliability.")
+        confidence_score -= 8
+    if len(points) >= 7:
+        complexity_band = "complex"
+        warnings.append("Complex roof geometry detected. A contractor review is recommended before final pricing.")
+        confidence_score -= 4
+    if perimeter_m > 260:
+        warnings.append("Large perimeter detected. Check for extra sections or incorrect edges.")
+        confidence_score -= 4
+
+    confidence_score = max(55, confidence_score)
     return {
-        "area_sqft": round(area_sq_m * 10.7639, 1),
+        "area_sqft": round(area_sqft, 1),
         "perimeter_ft": round(perimeter_m * 3.28084, 1),
         "confidence_score": confidence_score,
+        "validation_warnings": warnings,
+        "complexity_band": complexity_band,
     }
 
 
@@ -423,7 +588,7 @@ async def build_quote_matches(
                 "match_score": min(score, 99),
                 "specialty": contractor.get("specialty", "Residential roofing"),
                 "response_sla": contractor.get("response_sla", "Same-day"),
-                "monthly_plan": contractor.get("subscription_plan") or "contractor_monthly_core",
+                "monthly_plan": contractor.get("subscription_plan") or "contractor_growth",
                 "message_ready": bool(contractor.get("user_id")),
                 "average_rating": float(contractor.get("average_rating", 4.8)),
                 "review_count": int(contractor.get("review_count", 0)),
@@ -521,7 +686,8 @@ class AppUser(BaseModel):
     user_id: str
     email: EmailStr
     name: str
-    role: Literal["homeowner", "contractor"]
+    role: Literal["homeowner", "contractor", "admin"]
+    access_level: str = "standard"
     auth_provider: str
     picture: Optional[str] = None
     homeowner_profile_id: Optional[str] = None
@@ -545,6 +711,33 @@ class LoginRequest(BaseModel):
 class OAuthSessionExchangeRequest(BaseModel):
     session_id: str
     role: Literal["homeowner", "contractor"] = "homeowner"
+
+
+class AdminBootstrapRequest(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+
+
+class InviteCreateRequest(BaseModel):
+    email: EmailStr
+    role: Literal["homeowner", "contractor", "admin"]
+    access_level: str
+    notes: str = ""
+
+
+class InviteAcceptRequest(BaseModel):
+    token: str
+    name: str
+    password: str
+
+
+class AnalyticsEventCreate(BaseModel):
+    session_id: str
+    event_name: str
+    path: str
+    role: Optional[str] = None
+    metadata: Dict[str, Any] = Field(default_factory=dict)
 
 
 class HomeownerProfileCreate(BaseModel):
@@ -635,6 +828,8 @@ class Measurement(MeasurementCreate):
     area_sqft: float
     perimeter_ft: float
     confidence_score: int
+    validation_warnings: List[str] = Field(default_factory=list)
+    complexity_band: str = "standard"
     created_at: str = Field(default_factory=utc_now_iso)
 
 
@@ -662,7 +857,7 @@ class QuoteRequestCreate(BaseModel):
     urgency: str
     budget_range: str
     financing_needed: bool = False
-    package_id: str = "homeowner_standard_match"
+    package_id: str = "homeowner_basic_free"
     notes: str = ""
 
 
@@ -677,7 +872,7 @@ class QuoteRequest(BaseModel):
     urgency: str
     budget_range: str
     financing_needed: bool = False
-    package_id: str = "homeowner_standard_match"
+    package_id: str = "homeowner_basic_free"
     notes: str = ""
     matches: List[QuoteMatch] = Field(default_factory=list)
     homeowner_fee_due: float
@@ -797,10 +992,24 @@ async def seed_contractors() -> None:
                 crew_size=4,
                 monthly_capacity=24,
                 financing_supported=True,
+                years_in_business=12,
+                average_rating=4.9,
+                review_count=48,
+                insured_verified=True,
+                license_number="TX-44291",
+                company_story="Storm-focused crews with financing support and white-glove homeowner communication.",
+                gallery_images=[
+                    "https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop&w=600&q=80",
+                    "https://images.unsplash.com/photo-1632759145351-c16dfd65c87f?auto=format&fit=crop&w=600&q=80",
+                ],
+                review_highlights=[
+                    "Ava's team made every warranty option easy to understand.",
+                    "Fast supplement support and a very clean finish.",
+                ],
                 certifications=["GAF Certified", "Owens Corning Preferred"],
                 value_props=["48-hour site visit", "Insurance supplement support"],
                 plan_status="active",
-                subscription_plan="contractor_annual_scale",
+                subscription_plan="contractor_scale",
                 subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=240)).isoformat(),
             ).model_dump(),
         },
@@ -819,10 +1028,24 @@ async def seed_contractors() -> None:
                 crew_size=3,
                 monthly_capacity=16,
                 financing_supported=False,
+                years_in_business=8,
+                average_rating=4.8,
+                review_count=29,
+                insured_verified=True,
+                license_number="AB-20814",
+                company_story="Premium metal specialists for snow-load climates and high-slope detail work.",
+                gallery_images=[
+                    "https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=600&q=80",
+                    "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80",
+                ],
+                review_highlights=[
+                    "Our metal roof quote felt premium and incredibly clear.",
+                    "Great snow-load recommendations and zero pressure sales.",
+                ],
                 certifications=["COR Safety", "IKO ShieldPRO"],
                 value_props=["Snow-load planning", "Photo-rich proposals"],
                 plan_status="active",
-                subscription_plan="contractor_monthly_core",
+                subscription_plan="contractor_growth",
                 subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=26)).isoformat(),
             ).model_dump(),
         },
@@ -841,10 +1064,24 @@ async def seed_contractors() -> None:
                 crew_size=5,
                 monthly_capacity=30,
                 financing_supported=True,
+                years_in_business=14,
+                average_rating=4.9,
+                review_count=56,
+                insured_verified=True,
+                license_number="WA-99012",
+                company_story="Insurance-backed reroofs with fast inspection response and strong homeowner follow-up.",
+                gallery_images=[
+                    "https://images.unsplash.com/photo-1628744448840-55bdb2497bd4?auto=format&fit=crop&w=600&q=80",
+                    "https://images.unsplash.com/photo-1516455207990-7a41ce80f7ee?auto=format&fit=crop&w=600&q=80",
+                ],
+                review_highlights=[
+                    "The proposal and gallery made it easy to compare options.",
+                    "Clear communication from first message to inspection.",
+                ],
                 certifications=["CertainTeed SELECT ShingleMaster"],
                 value_props=["Weekend consultation slots", "Material visualization"],
                 plan_status="active",
-                subscription_plan="contractor_monthly_core",
+                subscription_plan="contractor_growth",
                 subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=18)).isoformat(),
             ).model_dump(),
         },
@@ -863,10 +1100,24 @@ async def seed_contractors() -> None:
                 crew_size=2,
                 monthly_capacity=12,
                 financing_supported=True,
+                years_in_business=10,
+                average_rating=4.7,
+                review_count=22,
+                insured_verified=True,
+                license_number="ON-88213",
+                company_story="Urban reroof experts for urgent leak response and multi-family coordination.",
+                gallery_images=[
+                    "https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=600&q=80",
+                    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80",
+                ],
+                review_highlights=[
+                    "Fast leak response and extremely organized install updates.",
+                    "Professional crew and a great final walkthrough.",
+                ],
                 certifications=["BP Canada Certified"],
                 value_props=["Emergency tarping", "Multi-family expertise"],
                 plan_status="active",
-                subscription_plan="contractor_annual_scale",
+                subscription_plan="contractor_entry",
                 subscription_active_until=(datetime.now(timezone.utc) + timedelta(days=300)).isoformat(),
             ).model_dump(),
         },
@@ -889,6 +1140,7 @@ async def seed_contractors() -> None:
                 {
                     "$set": {
                         "role": "contractor",
+                        "access_level": existing_user.get("access_level", "standard"),
                         "contractor_profile_id": contractor_profile_id,
                         "picture": seed["picture"],
                         "updated_at": utc_now_iso(),
@@ -903,6 +1155,7 @@ async def seed_contractors() -> None:
                     "email": profile_doc["email"].lower(),
                     "name": seed["name"],
                     "role": "contractor",
+                    "access_level": "standard",
                     "auth_provider": "seed",
                     "picture": seed["picture"],
                     "contractor_profile_id": contractor_profile_id,
@@ -937,6 +1190,7 @@ async def register_user(payload: RegisterRequest, response: Response) -> AppUser
         "email": str(payload.email).lower(),
         "name": payload.name,
         "role": payload.role,
+        "access_level": "standard",
         "auth_provider": "local",
         "picture": None,
         "password_hash": hash_password(payload.password),
@@ -987,6 +1241,7 @@ async def exchange_oauth_session(
                     "name": session_data.get("name") or existing_user["name"],
                     "picture": session_data.get("picture"),
                     "auth_provider": "google",
+                    "access_level": existing_user.get("access_level", "standard"),
                     "updated_at": now,
                 }
             },
@@ -998,6 +1253,7 @@ async def exchange_oauth_session(
             "email": session_data["email"].lower(),
             "name": session_data.get("name") or session_data["email"].split("@")[0],
             "role": payload.role,
+            "access_level": "standard",
             "auth_provider": "google",
             "picture": session_data.get("picture"),
             "password_hash": None,
@@ -1028,6 +1284,198 @@ async def logout_user(request: Request, response: Response) -> Dict[str, str]:
         await db.user_sessions.delete_many({"session_token": session_token})
     clear_session_cookie(response)
     return {"status": "logged_out"}
+
+
+@api_router.get("/admin/bootstrap-status")
+async def get_admin_bootstrap_status() -> Dict[str, Any]:
+    admin_exists = await db.users.count_documents({"role": "admin", "access_level": "super_admin"}) > 0
+    return {"needs_bootstrap": not admin_exists}
+
+
+@api_router.post("/admin/bootstrap", response_model=AppUser)
+async def bootstrap_super_admin(payload: AdminBootstrapRequest, response: Response) -> AppUser:
+    if await db.users.count_documents({"role": "admin", "access_level": "super_admin"}) > 0:
+        raise HTTPException(status_code=400, detail="Super admin already exists.")
+    if await get_user_by_email(str(payload.email)):
+        raise HTTPException(status_code=400, detail="That email already has an account.")
+
+    now = utc_now_iso()
+    user_doc = {
+        "user_id": new_id("user"),
+        "email": str(payload.email).lower(),
+        "name": payload.name,
+        "role": "admin",
+        "access_level": "super_admin",
+        "auth_provider": "local",
+        "picture": None,
+        "password_hash": hash_password(payload.password),
+        "homeowner_profile_id": None,
+        "contractor_profile_id": None,
+        "created_at": now,
+        "updated_at": now,
+    }
+    await db.users.insert_one(user_doc)
+    session_token = await create_user_session(user_doc["user_id"])
+    set_session_cookie(response, session_token)
+    return AppUser(**{k: v for k, v in user_doc.items() if k != "password_hash"})
+
+
+@api_router.post("/analytics/events")
+async def create_analytics_event(payload: AnalyticsEventCreate) -> Dict[str, str]:
+    event_doc = payload.model_dump()
+    event_doc["id"] = new_id("evt")
+    event_doc["created_at"] = utc_now_iso()
+    await db.analytics_events.insert_one(event_doc)
+    return {"status": "ok"}
+
+
+@api_router.get("/admin/invites")
+async def list_admin_invites(request: Request) -> Dict[str, Any]:
+    user_doc = await get_current_user_doc(request)
+    ensure_admin_access(user_doc)
+    invites = await db.invites.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    return {"items": invites}
+
+
+@api_router.post("/admin/invites")
+async def create_admin_invite(payload: InviteCreateRequest, request: Request) -> Dict[str, Any]:
+    user_doc = await get_current_user_doc(request)
+    ensure_admin_access(user_doc)
+    token = secrets.token_urlsafe(24)
+    invite_doc = {
+        "id": new_id("inv"),
+        "email": str(payload.email).lower(),
+        "role": payload.role,
+        "access_level": payload.access_level,
+        "notes": payload.notes,
+        "token": token,
+        "status": "pending",
+        "invited_by_user_id": user_doc["user_id"],
+        "created_at": utc_now_iso(),
+        "accepted_at": None,
+    }
+    await db.invites.insert_one(invite_doc)
+    invite_url = f"{str(request.base_url).rstrip('/')}/invite/{token}"
+    subject = "Your RoofPro trial invite"
+    body = f"You have been invited to try RoofPro as a {payload.role}. Use this secure link: {invite_url}"
+    return {
+        **invite_doc,
+        "invite_url": invite_url,
+        "mailto_url": f"mailto:{payload.email}?subject={subject.replace(' ', '%20')}&body={body.replace(' ', '%20')}",
+    }
+
+
+@api_router.get("/invites/{token}")
+async def get_invite_details(token: str) -> Dict[str, Any]:
+    invite = await db.invites.find_one({"token": token}, {"_id": 0, "token": 0})
+    if not invite:
+        raise HTTPException(status_code=404, detail="Invite not found.")
+    return invite
+
+
+@api_router.post("/invites/accept", response_model=AppUser)
+async def accept_invite(payload: InviteAcceptRequest, response: Response) -> AppUser:
+    invite = await db.invites.find_one({"token": payload.token}, {"_id": 0})
+    if not invite or invite.get("status") != "pending":
+        raise HTTPException(status_code=404, detail="Invite is invalid or already used.")
+    if await get_user_by_email(invite["email"]):
+        raise HTTPException(status_code=400, detail="This email already has an account.")
+
+    now = utc_now_iso()
+    user_doc = {
+        "user_id": new_id("user"),
+        "email": invite["email"],
+        "name": payload.name,
+        "role": invite["role"],
+        "access_level": invite.get("access_level", "trial"),
+        "auth_provider": "invite",
+        "picture": None,
+        "password_hash": hash_password(payload.password),
+        "homeowner_profile_id": None,
+        "contractor_profile_id": None,
+        "created_at": now,
+        "updated_at": now,
+    }
+    await db.users.insert_one(user_doc)
+    await db.invites.update_one(
+        {"token": payload.token},
+        {"$set": {"status": "accepted", "accepted_at": now, "accepted_user_id": user_doc["user_id"]}},
+    )
+    session_token = await create_user_session(user_doc["user_id"])
+    set_session_cookie(response, session_token)
+    return AppUser(**{k: v for k, v in user_doc.items() if k != "password_hash"})
+
+
+@api_router.get("/admin/overview")
+async def get_admin_overview(request: Request) -> Dict[str, Any]:
+    user_doc = await get_current_user_doc(request)
+    ensure_admin_access(user_doc)
+
+    users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    analytics_events = await db.analytics_events.find({}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    measurements = await db.measurements.find({}, {"_id": 0}).to_list(1000)
+    quotes = await db.quote_requests.find({}, {"_id": 0}).to_list(1000)
+    payments = await db.payment_transactions.find({}, {"_id": 0}).to_list(1000)
+    invites = await db.invites.find({}, {"_id": 0}).to_list(1000)
+    conversations = await db.conversations.find({}, {"_id": 0}).to_list(1000)
+    messages = await db.messages.find({}, {"_id": 0}).to_list(5000)
+
+    page_views: Dict[str, int] = {}
+    for event in analytics_events:
+        if event.get("event_name") == "page_view":
+            path = event.get("path", "/")
+            page_views[path] = page_views.get(path, 0) + 1
+
+    warning_count = sum(len(item.get("validation_warnings", [])) for item in measurements)
+    average_confidence = round(
+        sum(item.get("confidence_score", 0) for item in measurements) / len(measurements), 1
+    ) if measurements else 0
+
+    accepted_invites = sum(1 for invite in invites if invite.get("status") == "accepted")
+    paid_quotes = sum(1 for quote in quotes if quote.get("payment_status") == "paid")
+    funnel = {
+        "page_views": sum(page_views.values()),
+        "signups": len([user for user in users if user.get("role") in {"homeowner", "contractor"}]),
+        "measurements": len(measurements),
+        "quotes": len(quotes),
+        "paid_quotes": paid_quotes,
+        "conversations": len(conversations),
+    }
+
+    return {
+        "funnel": funnel,
+        "user_breakdown": {
+            "homeowners": len([user for user in users if user.get("role") == "homeowner"]),
+            "contractors": len([user for user in users if user.get("role") == "contractor"]),
+            "admins": len([user for user in users if user.get("role") == "admin"]),
+            "trial_users": len([user for user in users if str(user.get("access_level", "")).startswith("trial")]),
+        },
+        "measurement_health": {
+            "average_confidence": average_confidence,
+            "warnings_logged": warning_count,
+            "complex_measurements": len([m for m in measurements if m.get("complexity_band") == "complex"]),
+        },
+        "payments": {
+            "paid_transactions": len([payment for payment in payments if payment.get("payment_status") == "paid"]),
+            "total_transactions": len(payments),
+        },
+        "messages": {
+            "threads": len(conversations),
+            "messages": len(messages),
+            "open_follow_ups": sum(
+                len([item for item in conversation.get("follow_ups", []) if item.get("status") != "done"])
+                for conversation in conversations
+            ),
+        },
+        "invites": {
+            "sent": len(invites),
+            "accepted": accepted_invites,
+            "acceptance_rate": round((accepted_invites / len(invites)) * 100, 1) if invites else 0,
+        },
+        "page_views": [{"path": path, "views": count} for path, count in sorted(page_views.items(), key=lambda item: item[1], reverse=True)[:12]],
+        "competitor_comparison": COMPETITOR_COMPARISON,
+        "feature_readiness": FEATURE_READINESS,
+    }
 
 
 @api_router.get("/profile/homeowner")
@@ -1105,6 +1553,57 @@ async def get_contractor_workspace(request: Request) -> Dict[str, Any]:
         "conversations": conversations,
         "plan_catalog": CONTRACTOR_PLANS,
         "latest_payment": latest_payment,
+    }
+
+
+@api_router.get("/contractor/api-keys")
+async def get_contractor_api_keys(request: Request) -> Dict[str, Any]:
+    user_doc = await get_current_user_doc(request)
+    contractor_profile = None
+    if user_doc.get("contractor_profile_id"):
+        contractor_profile = await db.contractor_profiles.find_one({"id": user_doc["contractor_profile_id"]}, {"_id": 0})
+    ensure_paid_monthly_contractor(user_doc, contractor_profile)
+    keys = await db.contractor_api_keys.find({"contractor_profile_id": contractor_profile["id"]}, {"_id": 0}).to_list(50)
+    return {"items": keys}
+
+
+@api_router.post("/contractor/api-keys")
+async def create_contractor_api_key(request: Request) -> Dict[str, Any]:
+    user_doc = await get_current_user_doc(request)
+    contractor_profile = None
+    if user_doc.get("contractor_profile_id"):
+        contractor_profile = await db.contractor_profiles.find_one({"id": user_doc["contractor_profile_id"]}, {"_id": 0})
+    ensure_paid_monthly_contractor(user_doc, contractor_profile)
+    raw_key = f"rp_live_{secrets.token_urlsafe(18)}"
+    api_key_doc = {
+        "id": new_id("key"),
+        "contractor_profile_id": contractor_profile["id"],
+        "contractor_user_id": user_doc["user_id"],
+        "label": f"{contractor_profile['company_name']} embed key",
+        "api_key": raw_key,
+        "last_four": raw_key[-4:],
+        "status": "active",
+        "created_at": utc_now_iso(),
+    }
+    await db.contractor_api_keys.insert_one(api_key_doc)
+    return api_key_doc
+
+
+@api_router.get("/embed/widget/{api_key}")
+async def get_embed_widget(api_key: str) -> Dict[str, Any]:
+    api_key_doc = await db.contractor_api_keys.find_one({"api_key": api_key, "status": "active"}, {"_id": 0})
+    if not api_key_doc:
+        raise HTTPException(status_code=404, detail="Embed key not found.")
+    contractor_profile = await db.contractor_profiles.find_one({"id": api_key_doc["contractor_profile_id"]}, {"_id": 0})
+    if not contractor_profile:
+        raise HTTPException(status_code=404, detail="Contractor profile not found.")
+    return {
+        "company_name": contractor_profile["company_name"],
+        "specialty": contractor_profile.get("specialty"),
+        "materials": contractor_profile.get("materials", []),
+        "cta": "Get an instant roof quote",
+        "api_key": api_key,
+        "logo_text": contractor_profile["company_name"],
     }
 
 
@@ -1312,10 +1811,15 @@ async def research_summary() -> Dict[str, Any]:
         **RESEARCH_SUMMARY,
         "roofle_benchmark": ROOFLE_BENCHMARK,
         "our_pricing": {
-            "monthly": 245,
-            "setup_fee": 1400,
-            "annual": 3850,
+            "entry_monthly": 79,
+            "growth_monthly": 179,
+            "scale_monthly": 329,
+            "homeowner_basic": 0,
+            "homeowner_premium": 12,
+            "homeowner_concierge": 29,
         },
+        "competitor_comparison": COMPETITOR_COMPARISON,
+        "feature_readiness": FEATURE_READINESS,
     }
 
 
@@ -1329,7 +1833,9 @@ async def get_plans() -> Dict[str, Any]:
         "homeowner_packages": [
             {**plan, "checkout_amount": get_package_checkout_amount(plan)} for plan in HOMEOWNER_PACKAGES
         ],
-        "recommended_mix": "Contractor subscriptions + homeowner match fee + priority routing is the healthiest V1 monetization blend.",
+        "competitor_comparison": COMPETITOR_COMPARISON,
+        "feature_readiness": FEATURE_READINESS,
+        "recommended_mix": "Free homeowner entry + premium homeowner unlock + clear contractor tiers is the healthiest V1 monetization blend.",
     }
 
 
@@ -1411,16 +1917,22 @@ async def create_quote_request(payload: QuoteRequestCreate) -> QuoteRequest:
     if payload.package_id not in PAYMENT_PACKAGES:
         raise HTTPException(status_code=400, detail="Invalid package selected.")
 
+    selected_package = PAYMENT_PACKAGES[payload.package_id]
     matches = await build_quote_matches(
         homeowner=homeowner,
         measurement=measurement,
         preferred_material=payload.preferred_material,
         financing_needed=payload.financing_needed,
     )
+    homeowner_fee_due = float(selected_package["price"])
+    quote_status = "preview_ready" if homeowner_fee_due == 0 else "payment_required"
+    payment_status = "not_required" if homeowner_fee_due == 0 else "pending"
     quote_request = QuoteRequest(
         **payload.model_dump(),
         matches=[QuoteMatch(**match) for match in matches],
-        homeowner_fee_due=PAYMENT_PACKAGES[payload.package_id]["price"],
+        homeowner_fee_due=homeowner_fee_due,
+        status=quote_status,
+        payment_status=payment_status,
     )
     await db.quote_requests.insert_one(quote_request.model_dump())
     return quote_request
@@ -1472,17 +1984,24 @@ async def get_dashboard_overview() -> Dict[str, Any]:
         "featured_contractors": contractors[:4],
         "pricing_benchmark": {
             "roofle": ROOFLE_BENCHMARK,
-            "ours": {"monthly": 245, "setup_fee": 1400, "annual": 3850},
+            "ours": {
+                "entry": 79,
+                "growth": 179,
+                "scale": 329,
+                "homeowner_basic": 0,
+                "homeowner_premium": 12,
+            },
         },
         "top_regions": [
             {"region": region, "contractor_count": count}
             for region, count in sorted(top_regions.items(), key=lambda item: item[1], reverse=True)[:6]
         ],
         "profit_playbook": [
-            "Charge contractors monthly or annually for access to qualified matches.",
-            "Charge homeowners a small seriousness fee to unlock contractor introductions.",
-            "Use priority routing and financing-ready tagging to increase contractor ROI and retention.",
+            "Let homeowners start with a free instant quote to reduce friction and increase top-of-funnel volume.",
+            "Use premium homeowner unlocks and concierge upgrades to monetize serious intent.",
+            "Keep contractor plans competitive with Roofr/RoofSnap effective monthly cost once per-report fees are considered.",
         ],
+        "competitor_comparison": COMPETITOR_COMPARISON,
     }
 
 
@@ -1491,18 +2010,20 @@ async def get_pricing_intelligence() -> Dict[str, Any]:
     return {
         "roofle_benchmark": ROOFLE_BENCHMARK,
         "recommended_pricing": {
-            "contractor_monthly": 245,
-            "contractor_setup": 1400,
-            "contractor_monthly_due_today": 1645,
-            "contractor_annual": 3850,
-            "homeowner_standard_fee": 19,
-            "homeowner_priority_fee": 39,
+            "contractor_entry": 79,
+            "contractor_growth": 179,
+            "contractor_scale": 329,
+            "homeowner_basic_fee": 0,
+            "homeowner_premium_fee": 12,
+            "homeowner_concierge_fee": 29,
         },
         "why_this_model": [
-            "Lower monthly barrier increases contractor adoption versus Roofle.",
-            "Setup fee still protects onboarding economics.",
-            "Homeowner request fee filters low-intent shoppers while remaining affordable.",
+            "Free homeowner entry reduces quote friction while premium unlocks monetize serious buyers.",
+            "Three contractor tiers let smaller roofers start cheaper without forcing enterprise-style pricing too early.",
+            "Growth and Scale tiers remain competitive versus Roofr/RoofSnap once per-report volume increases.",
         ],
+        "competitor_comparison": COMPETITOR_COMPARISON,
+        "feature_readiness": FEATURE_READINESS,
     }
 
 
